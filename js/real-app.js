@@ -17,7 +17,7 @@ const setBusy = v => {busy=v;document.querySelectorAll("button[type=submit]").fo
 const initialsAvatar = name => '<span class="avatar">'+esc(initials(name))+'</span>';
 function loading(){root.innerHTML='<div class="loading"><div><div class="spinner"></div>Загружаем EventVote</div></div>'}
 function brand(){return '<div class="brand"><img src="assets/logo.png" alt="Логотип"></div>'}
-function authView(mode="login",email=""){
+function authView(mode="signup",email=""){
  const signup=mode==="signup";
  const verify=mode==="verify";
  if(verify){
