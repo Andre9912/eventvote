@@ -856,7 +856,6 @@ function sheetLogin() {
     </form>
   </div>`);
 }
-ос</button></form>`);
 }
 
 /* ---------- actions & forms ---------- */
@@ -925,7 +924,10 @@ document.addEventListener("click", (e) => {
           }
         },
       );
-      break;eme === "dark" ? "light" : "dark";
+      break;
+    case "theme": {
+      const cur =
+        document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       DB.setTheme(cur);
       applyTheme();
       render();
