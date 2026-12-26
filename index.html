@@ -12,13 +12,12 @@
 <title>EventVote — решения принимаются вместе</title>
 </head>
 <body>
-<div id="root"></div>
+<div id="root"><div class="boot-screen" style="min-height:100vh;display:grid;place-items:center;color:#77768d;font:14px system-ui,sans-serif"><div style="text-align:center"><div style="width:26px;height:26px;border:3px solid #e8e5fb;border-top-color:#6854e8;border-radius:50%;animation:bootspin .8s linear infinite;margin:0 auto 12px"></div>Открываем EventVote…</div></div><style>@keyframes bootspin{to{transform:rotate(360deg)}}</style></div>
 <div id="overlay"></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="netbar" hidden>нет соединения — работаем офлайн</div>
-<script src="qrcode.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase-client.js"></script>
-<script src="js/real-app.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="js/supabase-client.js"></script>
+<script defer src="js/real-app.js"></script>
 </body>
 </html>
