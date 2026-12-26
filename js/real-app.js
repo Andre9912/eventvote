@@ -1,0 +1,168 @@
+/* EventVote 2.0 — Supabase-backed MVP */
+"use strict";
+const $ = (s, r=document) => r.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const initials = n => String(n||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
+const fmtDate = d => d ? new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long",year:"numeric"}).format(new Date(d+"T12:00:00")) : "Дата уточняется";
+const fmtTime = d => new Intl.DateTimeFormat("ru-RU",{hour:"2-digit",minute:"2-digit"}).format(new Date(d));
+const icon = (name) => {
+ const paths={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.5-.9l.3-1.8H16l.3 1.8a8 8 0 0 1 1.5.9l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1-.1 1.7Z"/>',plus:'<path d="M12 5v14M5 12h14"/>',chat:'<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 4H13a8.5 8.5 0 0 1 8 7.5Z"/>',poll:'<path d="M4 19V5M4 19h17M8 15l3-4 3 2 5-7"/>',link:'<path d="M10 13a5 5 0 0 0 7.1 0l3-3A5 5 0 0 0 13 2.9l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 21.1l1.7-1.7"/>',logout:'<path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>'};
+ return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||paths.calendar)+'</svg>';
+};
+const root=$("#root");
+let client=null, session=null, profile=null, events=[], current=null, tab="overview", chatChannel=null, busy=false;
+const toast = msg => {let n=document.createElement("div");n.className="toast";n.textContent=msg;document.body.append(n);setTimeout(()=>n.remove(),3300)};
+const setBusy = v => {busy=v;document.querySelectorAll("button[type=submit]").forEach(b=>b.disabled=v)};
+const initialsAvatar = name => '<span class="avatar">'+esc(initials(name))+'</span>';
+function loading(){root.innerHTML='<div class="loading"><div><div class="spinner"></div>Загружаем EventVote</div></div>'}
+function brand(){return '<div class="brand"><img src="assets/logo.png" alt="EventVote"><strong>event<span>vote</span></strong></div>'}
+function authView(mode="login",email=""){
+ const signup=mode==="signup";
+ root.innerHTML='<div class="auth-wrap"><section class="auth-art">'+brand()+'<div><h1>Планы становятся проще, когда решаете вместе.</h1><p>Обсуждайте детали, выбирайте варианты и собирайте общий план в одном месте.</p></div><small>EventVote · Совместное планирование</small></section><section class="auth-panel"><form class="auth-box" id="auth-form"><div class="eyebrow">ВАШЕ ПРОСТРАНСТВО ДЛЯ ПЛАНОВ</div><h2>'+(signup?"Создать аккаунт":"С возвращением")+'</h2><p>'+(signup?"Зарегистрируйтесь, чтобы создавать события и приглашать участников.":"Войдите, чтобы продолжить планирование.")+'</p>'+(signup?'<div class="field"><label>Как к вам обращаться</label><input name="name" autocomplete="name" maxlength="60" required placeholder="Ваше имя"></div>':'')+'<div class="field"><label>Электронная почта</label><input name="email" type="email" autocomplete="email" required value="'+esc(email)+'" placeholder="name@example.com"></div><div class="field"><label>Пароль</label><input name="password" type="password" minlength="8" autocomplete="'+(signup?"new-password":"current-password")+'" required placeholder="Не менее 8 символов"></div><button class="btn btn-primary" type="submit" style="width:100%;margin-top:8px">'+(signup?"Зарегистрироваться":"Войти")+'</button><div class="auth-switch">'+(signup?"Уже есть аккаунт?":"Впервые в EventVote?")+' <button class="text-btn" type="button" data-auth="'+(signup?"login":"signup")+'">'+(signup?"Войти":"Создать аккаунт")+'</button></div><p class="tiny" style="text-align:center;margin-top:18px">Регистрация означает согласие с правилами использования сервиса.</p></form></section></div>';
+}
+function shell(content,active="home"){
+ const nav=[["home","Главная","home"],["events","Мероприятия","calendar"],["invites","Приглашения","users"],["profile","Профиль","settings"]];
+ root.innerHTML='<div class="app"><aside class="sidebar">'+brand()+'<div class="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</div><nav class="nav">'+nav.map(([id,label,ico])=>'<button data-page="'+id+'" class="'+(active===id?"active":"")+'">'+icon(ico)+'<span>'+label+'</span></button>').join("")+'</nav><div class="sidebar-foot">'+initialsAvatar(profile?.display_name||session?.user?.email||"")+'<div class="profile-copy"><strong>'+esc(profile?.display_name||"Пользователь")+'</strong><small>'+esc(session?.user?.email||"")+'</small></div></div></aside><main class="main"><header class="topbar"><button class="icon-btn" data-page="invites" aria-label="Приглашения">'+icon("bell")+'</button><button class="icon-btn" data-action="logout" aria-label="Выйти">'+icon("logout")+'</button></header><div class="page">'+content+'</div></main></div>';
+}
+function empty(title,desc,action){return '<div class="empty"><div class="empty-mark">✳</div><h3>'+title+'</h3><p>'+desc+'</p>'+(action||"")+'</div>'}
+function eventCard(e){
+ const p=e.event_plans?.[0]||e.event_plans||{};
+ const dt=p.event_date?new Date(p.event_date+"T12:00:00"):null;
+ const day=dt?new Intl.DateTimeFormat("ru-RU",{day:"2-digit"}).format(dt):"—";
+ const month=dt?new Intl.DateTimeFormat("ru-RU",{month:"short"}).format(dt).replace(".","").toUpperCase():"ДАТА";
+ const status=e.status==="confirmed"?"План утверждён":e.status==="completed"?"Завершено":"Планирование";
+ return '<button class="event-card" data-open="'+e.id+'"><div class="event-card-top"><div class="date-chip"><b>'+day+'</b><small>'+month+'</small></div><span class="status '+(e.status==="confirmed"?"done":"open")+'">'+status+'</span></div><h3>'+esc(e.title)+'</h3><p>'+(p.start_time?esc(p.start_time.slice(0,5))+" · ":"")+(p.place_name?esc(p.place_name):"Место уточняется")+'</p><div class="event-card-foot"><span>'+esc(e.category||"Событие")+'</span><span>Открыть '+icon("arrow")+'</span></div></button>';
+}
+function dashboard(){
+ const upcoming=events.filter(e=>e.status!=="completed"&&e.status!=="cancelled");
+ const content='<div class="eyebrow">ТВОЁ ПРОСТРАНСТВО</div><div class="page-head"><div><h1>Мои события</h1><p>Всё, о чём вы договорились вместе.</p></div><button class="btn btn-primary" data-action="create">'+icon("plus")+' Создать событие</button></div><div class="stats"><div class="stat"><span>АКТИВНЫЕ СОБЫТИЯ</span><strong>'+upcoming.length+'</strong><small>В работе сейчас</small></div><div class="stat"><span>ЗАВЕРШЁННЫЕ</span><strong>'+events.filter(e=>e.status==="completed").length+'</strong><small>Уже состоялись</small></div><div class="stat"><span>ВСЕГО СОБЫТИЙ</span><strong>'+events.length+'</strong><small>В твоём аккаунте</small></div></div><div class="section-head"><div><h2>Ближайшие события</h2><p>Открой событие, чтобы продолжить обсуждение.</p></div><button class="text-btn" data-page="events">Все события →</button></div>'+(upcoming.length?'<div class="event-grid">'+upcoming.map(eventCard).join("")+'</div>':empty("Пока нет событий","Создай первое событие и пригласи участников по ссылке.",'<button class="btn btn-primary" data-action="create">Создать событие</button>'));
+ shell(content,"home");
+}
+function eventsPage(){
+ const content='<div class="eyebrow">ТВОИ ПЛАНЫ</div><div class="page-head"><div><h1>Мероприятия</h1><p>'+events.length+' событий в твоём пространстве</p></div><button class="btn btn-primary" data-action="create">'+icon("plus")+' Создать событие</button></div>'+(events.length?'<div class="event-grid">'+events.map(eventCard).join("")+'</div>':empty("Здесь пока пусто","Создай событие или открой приглашение, чтобы присоединиться.",'<button class="btn btn-primary" data-action="create">Создать событие</button>'));
+ shell(content,"events");
+}
+async function loadEvents(){
+ const {data,error}=await client.from("events").select("id,title,description,category,status,created_at,event_members!inner(user_id,status),event_plans(event_date,start_time,place_name)").eq("event_members.user_id",session.user.id).eq("event_members.status","joined").order("created_at",{ascending:false});
+ if(error)throw error;events=data||[];
+}
+async function loadProfile(){
+ const {data,error}=await client.from("profiles").select("id,username,display_name,avatar_url,bio").eq("id",session.user.id).maybeSingle();
+ if(error)throw error;profile=data||{display_name:session.user.email?.split("@")[0]||"Пользователь"};
+}
+function modal(title,body,submitLabel="Сохранить"){
+ const wrap=document.createElement("div");wrap.className="modal-backdrop";wrap.id="modal-wrap";
+ wrap.innerHTML='<form class="modal" id="modal-form"><div class="modal-head"><h2>'+title+'</h2><button class="close" type="button" data-close>'+icon("close")+'</button></div>'+body+'<div class="modal-actions"><button class="btn btn-outline" type="button" data-close>Отмена</button><button class="btn btn-primary" type="submit">'+submitLabel+'</button></div></form>';
+ document.body.append(wrap);wrap.addEventListener("click",e=>{if(e.target===wrap||e.target.closest("[data-close]"))wrap.remove()});return wrap.querySelector("form");
+}
+function createModal(){
+ const f=modal("Новое событие",'<div class="field"><label>Название события</label><input name="title" maxlength="120" required placeholder="Например, поездка на выходных"></div><div class="field"><label>Короткое описание</label><textarea name="description" maxlength="2000" placeholder="Что планируете?"></textarea></div><div class="field"><label>Категория</label><select name="category"><option value="">Без категории</option><option>Встреча</option><option>Праздник</option><option>Поездка</option><option>Отдых</option><option>Другое</option></select></div><div class="two-col"><div class="field"><label>Дата</label><input name="date" type="date" min="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>Время</label><input name="time" type="time"></div></div><div class="field"><label>Место (можно решить позже)</label><input name="place" maxlength="180" placeholder="Город, адрес или заведение"></div><div class="field"><label>Бюджет на человека, ₽</label><input name="budget" type="number" min="0" step="100" placeholder="Необязательно"></div><p class="tiny">Событие будет приватным. Доступ получат только приглашённые участники.</p>');
+ f.onsubmit=async ev=>{ev.preventDefault();if(busy)return;setBusy(true);try{const d=new FormData(f),title=String(d.get("title")).trim();const {data,error}=await client.from("events").insert({creator_id:session.user.id,title,description:String(d.get("description")||""),category:String(d.get("category")||"")||null,is_private:true}).select("id").single();if(error)throw error;const {error:pe}=await client.from("event_plans").upsert({event_id:data.id,event_date:d.get("date")||null,start_time:d.get("time")||null,place_name:String(d.get("place")||"").trim()||null,budget_per_person:d.get("budget")?Number(d.get("budget")):null});if(pe)throw pe;$("#modal-wrap")?.remove();toast("Событие создано");await openEvent(data.id)}catch(e){toast(errorText(e))}finally{setBusy(false)}};
+}
+function errorText(e){const m=String(e?.message||e||"Неизвестная ошибка");if(m.includes("Invalid login"))return"Неверная почта или пароль.";if(m.includes("already registered"))return"Этот адрес уже зарегистрирован.";if(m.includes("Email not confirmed"))return"Сначала подтверди адрес электронной почты.";if(m.includes("AUTH_REQUIRED"))return"Войди в аккаунт, чтобы принять приглашение.";return m}
+async function openEvent(id){
+ loading();if(chatChannel){await client.removeChannel(chatChannel);chatChannel=null}
+ const {data,error}=await client.from("events").select("*,event_members(user_id,role,status,profiles(display_name,username,avatar_url)),event_plans(*)").eq("id",id).single();
+ if(error){toast(errorText(error));await dashboard();return}
+ current=data;tab="overview";await renderEvent();
+}
+async function renderEvent(){
+ if(!current)return;
+ const e=current,p=Array.isArray(e.event_plans)?e.event_plans[0]:e.event_plans;
+ const members=(e.event_members||[]).filter(m=>m.status==="joined");
+ let body="";
+ if(tab==="overview"){
+  const {data:polls}=await client.from("polls").select("id,title,kind,status,multiple_choice,is_anonymous,results_visible_before_close,closes_at,poll_options(id,label,position)").eq("event_id",e.id).order("created_at",{ascending:false});
+  body='<div class="two-col"><section class="card panel"><h3>План события</h3><div class="member-row"><div class="avatar">'+icon("calendar")+'</div><div><b>'+ (p?.event_date?fmtDate(p.event_date):"Дата пока не выбрана")+'</b><small>'+(p?.start_time?esc(p.start_time.slice(0,5)):"Время уточняется")+'</small></div></div><div class="member-row"><div class="avatar">'+icon("pin")+'</div><div><b>'+(esc(p?.place_name||"Место не выбрано"))+'</b><small>'+(p?.place_address?esc(p.place_address):"Можно предложить варианты в голосовании")+'</small></div></div><div class="member-row"><div class="avatar">₽</div><div><b>'+(p?.budget_per_person!=null?Number(p.budget_per_person).toLocaleString("ru-RU")+" ₽ на человека":"Бюджет не определён")+'</b><small>Общий бюджет группы</small></div></div><button class="btn btn-outline" data-action="edit-plan">Изменить план</button></section><section class="card panel"><h3>Участники · '+members.length+'</h3>'+members.map(m=>'<div class="member-row">'+initialsAvatar(m.profiles?.display_name||"Участник")+'<div><b>'+esc(m.profiles?.display_name||"Участник")+'</b><small>'+(m.role==="organizer"?"Организатор":"Участник")+'</small></div></div>').join("")+'<button class="btn btn-soft" data-action="invite">Пригласить участников</button></section></div><div class="section-head"><h2>Голосования</h2><button class="btn btn-outline" data-action="new-poll">'+icon("plus")+' Новое голосование</button></div>'+(polls?.length?polls.map(x=>'<div class="poll"><h4>'+esc(x.title)+'</h4><small>'+(x.status==="open"?"Открыто":"Завершено")+' · '+(x.poll_options||[]).length+' вариантов</small><div style="margin-top:12px"><button class="btn btn-soft btn-sm" data-poll="'+x.id+'">Открыть голосование</button></div></div>').join(""):empty("Пока нечего выбирать","Создай голосование, чтобы группа могла договориться.",'<button class="btn btn-primary" data-action="new-poll">Создать голосование</button>'));
+ }
+ if(tab==="chat"){
+  const {data:msgs,error}=await client.from("messages").select("id,content,sender_id,created_at,profiles(display_name)").eq("event_id",e.id).is("deleted_at",null).order("created_at",{ascending:true}).limit(150);
+  if(error)throw error;
+  body='<section class="card panel chat-panel"><h3>Обсуждение</h3><div class="chat-log" id="chat-log">'+(msgs||[]).map(messageHtml).join("")+'</div><form class="chat-form" id="chat-form"><input name="content" maxlength="4000" placeholder="Написать сообщение…" autocomplete="off" required><button class="btn btn-primary" type="submit" aria-label="Отправить">'+icon("arrow")+'</button></form></section>';
+ }
+ if(tab==="members")body='<section class="card panel"><h3>Участники события</h3>'+members.map(m=>'<div class="member-row">'+initialsAvatar(m.profiles?.display_name||"Участник")+'<div><b>'+esc(m.profiles?.display_name||"Участник")+'</b><small>'+(m.role==="organizer"?"Организатор":"Участник")+'</small></div></div>').join("")+'<button class="btn btn-primary" data-action="invite">Создать ссылку-приглашение</button></section>';
+ if(tab==="polls")body=await pollsView(e.id);
+ shell('<button class="text-btn" data-page="events">← Все события</button><section class="event-hero"><div class="eyebrow" style="color:#c8c0ff">СОВМЕСТНОЕ ПЛАНИРОВАНИЕ</div><h1>'+esc(e.title)+'</h1><p>'+esc(e.description||"Обсуждайте детали и выбирайте вместе.")+'</p><div class="event-meta"><span>'+icon("calendar")+' '+(p?.event_date?fmtDate(p.event_date):"Дата уточняется")+'</span><span>'+icon("users")+' '+members.length+' участников</span><span>'+(e.status==="confirmed"?"План утверждён":"В процессе")+'</span></div><div class="event-actions"><button class="btn btn-outline" data-action="invite">'+icon("link")+' Поделиться ссылкой</button><button class="btn btn-outline" data-action="edit-plan">Настроить план</button></div></section><nav class="tabs"><button data-tab="overview" class="'+(tab==="overview"?"active":"")+'">Обзор</button><button data-tab="chat" class="'+(tab==="chat"?"active":"")+'">Обсуждение</button><button data-tab="polls" class="'+(tab==="polls"?"active":"")+'">Голосования</button><button data-tab="members" class="'+(tab==="members"?"active":"")+'">Участники</button></nav>'+body,"events");
+ if(tab==="chat"){const log=$("#chat-log");if(log)log.scrollTop=log.scrollHeight;subscribeChat(e.id)}
+}
+function messageHtml(m){return '<div class="message">'+initialsAvatar(m.profiles?.display_name||"Участник")+'<div class="message-body"><div class="message-meta"><b>'+esc(m.profiles?.display_name||"Участник")+'</b><time>'+fmtTime(m.created_at)+'</time></div><p>'+esc(m.content)+'</p></div></div>'}
+function subscribeChat(id){
+ if(chatChannel)client.removeChannel(chatChannel);
+ chatChannel=client.channel("event-chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"event_id=eq."+id},async payload=>{
+  if(payload.new.sender_id===session.user.id)return;
+  const {data}=await client.from("messages").select("id,content,sender_id,created_at,profiles(display_name)").eq("id",payload.new.id).single();
+  const log=$("#chat-log");if(log&&data){log.insertAdjacentHTML("beforeend",messageHtml(data));log.scrollTop=log.scrollHeight}
+ }).subscribe();
+}
+async function pollsView(id){
+ const {data:polls,error}=await client.from("polls").select("id,title,kind,status,multiple_choice,is_anonymous,results_visible_before_close,closes_at,poll_options(id,label,position)").eq("event_id",id).order("created_at",{ascending:false});
+ if(error)throw error;
+ if(!polls?.length)return empty("Голосований пока нет","Добавьте вопрос, чтобы выбрать дату, место, бюджет или формат.",'<button class="btn btn-primary" data-action="new-poll">Создать голосование</button>');
+ return '<div class="section-head"><h2>Все голосования</h2><button class="btn btn-primary" data-action="new-poll">'+icon("plus")+' Новое</button></div>'+polls.map(p=>'<div class="card panel" style="margin:12px 0"><div class="section-head" style="margin:0"><h3>'+esc(p.title)+'</h3><span class="status '+(p.status==="open"?"open":"done")+'">'+(p.status==="open"?"Открыто":"Закрыто")+'</span></div><div id="poll-'+p.id+'"><div class="poll-options">'+(p.poll_options||[]).map(o=>'<button class="poll-option" data-vote="'+p.id+'" data-option="'+o.id+'">'+esc(o.label)+'</button>').join("")+'</div></div></div>').join("");
+}
+async function inviteFlow(){
+ const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,"0")).join("");
+ const {error}=await client.from("invitations").insert({event_id:current.id,token_hash:hash,created_by:session.user.id,expires_at:new Date(Date.now()+7*86400000).toISOString(),max_uses:50});
+ if(error)throw error;
+ const url=location.origin+location.pathname+"#invite="+token;
+ const f=modal("Ссылка-приглашение",'<p class="muted">Ссылка действует 7 дней. Её можно отправить участникам в любом мессенджере.</p><div class="field"><label>Ссылка на событие</label><input id="invite-url" readonly value="'+esc(url)+'"></div><p class="tiny">Каждый, у кого есть ссылка, сможет присоединиться. Не публикуй её в открытом доступе.</p>',"Скопировать ссылку");
+ f.onsubmit=async ev=>{ev.preventDefault();await navigator.clipboard.writeText(url).then(()=>toast("Ссылка скопирована")).catch(()=>{$("#invite-url").select();toast("Выдели и скопируй ссылку")});$("#modal-wrap")?.remove()};
+}
+async function acceptInvite(token){
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,"0")).join("");
+ const {data,error}=await client.rpc("accept_event_invitation",{p_token_hash:hash});
+ if(error)throw error;
+ history.replaceState(null,"",location.pathname+location.search);
+ await loadEvents();await openEvent(data);
+}
+function planModal(){
+ const p=Array.isArray(current.event_plans)?current.event_plans[0]:current.event_plans;
+ const f=modal("План события",'<div class="field"><label>Дата</label><input type="date" name="date" value="'+(p?.event_date||"")+'"></div><div class="field"><label>Время</label><input type="time" name="time" value="'+(p?.start_time?.slice(0,5)||"")+'"></div><div class="field"><label>Место</label><input name="place" maxlength="180" value="'+esc(p?.place_name||"")+'" placeholder="Где встречаемся?"></div><div class="field"><label>Адрес</label><input name="address" maxlength="240" value="'+esc(p?.place_address||"")+'"></div><div class="field"><label>Бюджет на человека, ₽</label><input type="number" min="0" name="budget" value="'+(p?.budget_per_person??"")+'"></div>');
+ f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f);try{const {error}=await client.from("event_plans").upsert({event_id:current.id,event_date:d.get("date")||null,start_time:d.get("time")||null,place_name:String(d.get("place")||"").trim()||null,place_address:String(d.get("address")||"").trim()||null,budget_per_person:d.get("budget")?Number(d.get("budget")):null});if(error)throw error;$("#modal-wrap")?.remove();toast("План обновлён");await openEvent(current.id)}catch(e){toast(errorText(e))}};
+}
+function pollModal(){
+ const f=modal("Новое голосование",'<div class="field"><label>Что нужно решить?</label><input name="title" maxlength="240" required placeholder="Например, когда встретимся?"></div><div class="field"><label>Тип</label><select name="kind"><option value="date">Дата</option><option value="time">Время</option><option value="place">Место</option><option value="budget">Бюджет</option><option value="format">Формат</option><option value="custom">Другое</option></select></div><div class="field"><label>Варианты ответа (каждый с новой строки)</label><textarea name="options" required placeholder="Пятница&#10;Суббота&#10;Воскресенье"></textarea></div><label class="small"><input type="checkbox" name="multiple" style="width:auto"> Можно выбрать несколько вариантов</label>');
+ f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f),opts=String(d.get("options")).split("\n").map(x=>x.trim()).filter(Boolean);if(opts.length<2){toast("Добавь минимум два варианта");return}try{const {data,error}=await client.from("polls").insert({event_id:current.id,created_by:session.user.id,title:String(d.get("title")).trim(),kind:d.get("kind"),multiple_choice:d.has("multiple")}).select("id").single();if(error)throw error;const {error:oe}=await client.from("poll_options").insert(opts.slice(0,12).map((label,position)=>({poll_id:data.id,label,position})));if(oe)throw oe;$("#modal-wrap")?.remove();tab="polls";await renderEvent();toast("Голосование создано")}catch(e){toast(errorText(e))}};
+}
+async function vote(pollId,optionId){
+ const {data:p,error:pe}=await client.from("polls").select("id,status,multiple_choice,closes_at").eq("id",pollId).single();if(pe)throw pe;if(p.status!=="open"||(p.closes_at&&new Date(p.closes_at)<=new Date()))throw new Error("Голосование уже закрыто");
+ const {data:mine,error:me}=await client.from("poll_votes").select("id,option_id").eq("poll_id",pollId).eq("user_id",session.user.id);if(me)throw me;
+ if(!p.multiple_choice){const {error:de}=await client.from("poll_votes").delete().eq("poll_id",pollId).eq("user_id",session.user.id);if(de)throw de;if(mine?.some(v=>v.option_id===optionId)){toast("Выбор снят");await renderEvent();return}}
+ const {error}=await client.from("poll_votes").insert({poll_id:pollId,option_id:optionId,user_id:session.user.id});if(error)throw error;toast("Голос сохранён");await renderEvent();
+}
+async function routeInviteOrHome(){
+ const m=location.hash.match(/^#invite=([a-f0-9]{64})$/i);
+ if(m){if(!session){authView("login");toast("Войди, чтобы принять приглашение");return}try{await acceptInvite(m[1])}catch(e){toast(errorText(e));dashboard()}return}
+ dashboard();
+}
+async function boot(){
+ try{
+  await window.EV_SUPABASE_READY;client=window.EV_SUPABASE;if(!client)throw new Error("Не удалось подключиться к базе данных.");
+  const {data,error}=await client.auth.getSession();if(error)throw error;session=data.session;
+  client.auth.onAuthStateChange((_event,s)=>{session=s;setTimeout(()=>{if(!s){authView()}else startApp()},0)});
+  if(!session){authView();return}await startApp();
+ }catch(e){root.innerHTML='<div class="loading"><div><h2>Не удалось открыть EventVote</h2><p>'+esc(errorText(e))+'</p><button class="btn btn-primary" onclick="location.reload()">Повторить</button></div></div>'}
+}
+async function startApp(){try{loading();await loadProfile();await loadEvents();await routeInviteOrHome()}catch(e){toast(errorText(e));authView()}}
+root.addEventListener("click",async ev=>{
+ const b=ev.target.closest("button");if(!b)return;
+ if(b.dataset.auth){authView(b.dataset.auth);return}
+ if(b.dataset.page){if(b.dataset.page==="home")dashboard();else if(b.dataset.page==="events")eventsPage();else if(b.dataset.page==="profile")profilePage();else invitesPage();return}
+ if(b.dataset.open){await openEvent(b.dataset.open);return}
+ if(b.dataset.tab){tab=b.dataset.tab;await renderEvent();return}
+ if(b.dataset.poll){tab="polls";await renderEvent();return}
+ if(b.dataset.action==="create"){createModal();return}
+ if(b.dataset.action==="invite"){try{await inviteFlow()}catch(e){toast(errorText(e))}return}
+ if(b.dataset.action==="edit-plan"){planModal();return}
+ if(b.dataset.action==="new-poll"){pollModal();return}
+ if(b.dataset.action==="logout"){await client.auth.signOut();return}
+ if(b.dataset.vote){try{await vote(b.dataset.vote,b.dataset.option)}catch(e){toast(errorText(e))}}
+});
+root.addEventListener("submit",async ev=>{
+ if(ev.target.id==="auth-form"){ev.preventDefault();const f=ev.target,d=new FormData(f),mode=f.querySelector('[data-auth]')?"login":(f.innerHTML.includes("Создать аккаунт")?"signup":"login");try{setBusy(true);let r;if(mode==="signup"){r=await client.auth.signUp({email:String(d.get("email")).trim(),password:d.get("password"),options:{data:{display_name:String(d.get("name")).trim()}}});if(r.error)throw r.error;if(!r.data.session){toast("Проверь почту и подтверди регистрацию.");return}}else{r=await client.auth.signInWithPassword({email:String(d.get("email")).trim(),password:d.get("password")});if(r.error)throw r.error}session=r.data.session;await startApp()}catch(e){toast(errorText(e))}finally{setBusy(false)}}
+ if(ev.target.id==="chat-form"){ev.preventDefault();const f=ev.target,d=new FormData(f),content=String(d.get("content")||"").trim();if(!content)return;const {error}=await client.from("messages").insert({event_id:current.id,sender_id:session.user.id,content});if(error){toast(errorText(error));return}f.reset();const {data}=await client.from("messages").select("id,content,sender_id,created_at,profiles(display_name)").eq("event_id",current.id).order("created_at",{ascending:false}).limit(1).single();const log=$("#chat-log");if(log&&data){log.insertAdjacentHTML("beforeend",messageHtml(data));log.scrollTop=log.scrollHeight}}
+});
+function profilePage(){shell('<div class="eyebrow">АККАУНТ</div><div class="page-head"><div><h1>Профиль</h1><p>Информация твоего аккаунта.</p></div></div><section class="card panel"><div class="member-row">'+initialsAvatar(profile?.display_name||"")+'<div><b>'+esc(profile?.display_name||"Пользователь")+'</b><small>'+esc(session.user.email)+'</small></div></div><p class="muted small">Редактирование профиля появится в следующем обновлении.</p><button class="btn btn-outline" data-action="logout">Выйти из аккаунта</button></section>',"profile")}
+function invitesPage(){shell('<div class="eyebrow">ПРИГЛАШЕНИЯ</div><div class="page-head"><div><h1>Приглашения</h1><p>Открывай ссылку, которую тебе отправили, чтобы присоединиться к событию.</p></div></div>'+empty("Ждём приглашений","Когда тебе отправят ссылку EventVote, открой её в этом браузере после входа в аккаунт.") ,"invites")}
+boot();
