@@ -20,7 +20,7 @@ function authView(mode="login",email=""){
  const signup=mode==="signup";
  const verify=mode==="verify";
  if(verify){
-  root.innerHTML='<div class="auth-wrap"><section class="auth-art">'+brand()+'<div><h1>Почти готово. Осталось подтвердить почту.</h1><p>Мы отправили одноразовый код на указанный адрес.</p></div><small>EventVote · Совместное планирование</small></section><section class="auth-panel"><form class="auth-box" id="auth-form" data-mode="verify"><div class="eyebrow">ПОДТВЕРЖДЕНИЕ ПОЧТЫ</div><h2>Введи код</h2><p>Письмо отправлено на <b>'+esc(email)+'</b>. Проверь также папку «Спам».</p><input type="hidden" name="email" value="'+esc(email)+'"><div class="field"><label>Код из письма</label><input name="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" minlength="6" required placeholder="000000" class="otp-input"></div><button class="btn btn-primary" type="submit" style="width:100%">Подтвердить почту</button><div class="auth-switch"><button class="text-btn" type="button" data-resend="signup">Отправить код повторно</button></div><div class="auth-switch"><button class="text-btn" type="button" data-auth="signup">Изменить адрес</button></div></form></section></div>';
+  root.innerHTML='<div class="auth-wrap"><section class="auth-art">'+brand()+'<div><h1>Почти готово. Осталось подтвердить почту.</h1><p>Проверь почту: подтверди адрес по ссылке из письма или введи код, если он указан в письме.</p></div><small>EventVote · Совместное планирование</small></section><section class="auth-panel"><form class="auth-box" id="auth-form" data-mode="verify"><div class="eyebrow">ПОДТВЕРЖДЕНИЕ ПОЧТЫ</div><h2>Введи код</h2><p>Письмо отправлено на <b>'+esc(email)+'</b>. Проверь также папку «Спам».</p><input type="hidden" name="email" value="'+esc(email)+'"><div class="field"><label>Код из письма</label><input name="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" minlength="6" required placeholder="000000" class="otp-input"></div><button class="btn btn-primary" type="submit" style="width:100%">Подтвердить почту</button><div class="auth-switch"><button class="text-btn" type="button" data-resend="signup">Отправить код повторно</button></div><div class="auth-switch"><button class="text-btn" type="button" data-auth="signup">Изменить адрес</button></div></form></section></div>';
   return;
  }
  root.innerHTML='<div class="auth-wrap"><section class="auth-art">'+brand()+'<div><h1>Планы становятся проще, когда решаете вместе.</h1><p>Обсуждайте детали, выбирайте варианты и собирайте общий план в одном месте.</p></div><small>EventVote · Совместное планирование</small></section><section class="auth-panel"><form class="auth-box" id="auth-form"><div class="eyebrow">ВАШЕ ПРОСТРАНСТВО ДЛЯ ПЛАНОВ</div><h2>'+(signup?"Создать аккаунт":"С возвращением")+'</h2><p>'+(signup?"Зарегистрируйтесь, чтобы создавать события и приглашать участников.":"Войдите, чтобы продолжить планирование.")+'</p>'+(signup?'<div class="field"><label>Как к вам обращаться</label><input name="name" autocomplete="name" maxlength="60" required placeholder="Ваше имя"></div>':'')+'<div class="field"><label>Электронная почта</label><input name="email" type="email" autocomplete="email" required value="'+esc(email)+'" placeholder="name@example.com"></div><div class="field"><label>Пароль</label><div class="password-control"><input id="auth-password" name="password" type="password" minlength="8" autocomplete="'+(signup?"new-password":"current-password")+'" required placeholder="Не менее 8 символов"><button type="button" class="password-toggle" data-toggle-password aria-label="Показать пароль" aria-pressed="false">'+eyeIcon(false)+'</button></div></div><button class="btn btn-primary" type="submit" style="width:100%;margin-top:8px">'+(signup?"Зарегистрироваться":"Войти")+'</button><div class="auth-switch">'+(signup?"Уже есть аккаунт?":"Впервые в EventVote?")+' <button class="text-btn" type="button" data-auth="'+(signup?"login":"signup")+'">'+(signup?"Войти":"Создать аккаунт")+'</button></div><p class="tiny" style="text-align:center;margin-top:18px">Регистрация означает согласие с правилами использования сервиса.</p></form></section></div>';
@@ -121,7 +121,7 @@ async function inviteFlow(){
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,"0")).join("");
  const {error}=await client.from("invitations").insert({event_id:current.id,token_hash:hash,created_by:session.user.id,expires_at:new Date(Date.now()+7*86400000).toISOString(),max_uses:50});
  if(error)throw error;
- const url=location.origin+location.pathname+"#invite="+token;
+ const url=location.origin+location.pathname+"?invite="+token;
  const f=modal("Ссылка-приглашение",'<p class="muted">Ссылка действует 7 дней. Её можно отправить участникам в любом мессенджере.</p><div class="field"><label>Ссылка на событие</label><input id="invite-url" readonly value="'+esc(url)+'"></div><p class="tiny">Каждый, у кого есть ссылка, сможет присоединиться. Не публикуй её в открытом доступе.</p>',"Скопировать ссылку");
  f.onsubmit=async ev=>{ev.preventDefault();await navigator.clipboard.writeText(url).then(()=>toast("Ссылка скопирована")).catch(()=>{$("#invite-url").select();toast("Выдели и скопируй ссылку")});$("#modal-wrap")?.remove()};
 }
@@ -129,7 +129,7 @@ async function acceptInvite(token){
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,"0")).join("");
  const {data,error}=await client.rpc("accept_event_invitation",{p_token_hash:hash});
  if(error)throw error;
- history.replaceState(null,"",location.pathname+location.search);
+ history.replaceState(null,"",location.pathname);
  await loadEvents();await openEvent(data);
 }
 function planModal(){
@@ -148,8 +148,8 @@ async function vote(pollId,optionId){
  const {error}=await client.from("poll_votes").insert({poll_id:pollId,option_id:optionId,user_id:session.user.id});if(error)throw error;toast("Голос сохранён");await renderEvent();
 }
 async function routeInviteOrHome(){
- const m=location.hash.match(/^#invite=([a-f0-9]{64})$/i);
- if(m){if(!session){authView("login");toast("Войди, чтобы принять приглашение");return}try{await acceptInvite(m[1])}catch(e){toast(errorText(e));dashboard()}return}
+ const token=new URLSearchParams(location.search).get("invite")||location.hash.match(/^#invite=([a-f0-9]{64})$/i)?.[1];
+ if(token&&/^[a-f0-9]{64}$/i.test(token)){if(!session){authView("login");toast("Войди, чтобы принять приглашение");return}try{await acceptInvite(token)}catch(e){toast(errorText(e));dashboard()}return}
  dashboard();
 }
 async function boot(){
