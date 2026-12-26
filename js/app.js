@@ -86,7 +86,6 @@ function qr(text) {
 
 /* ---------- router state ---------- */
 let route = { page: "landing", id: null, tab: "overview" };
-window.EV_SUPABASE_USER = null;
 let wiz = null; // wizard draft
 
 function go(page, id, tab) {
@@ -653,23 +652,29 @@ function votePanel(e, q) {
 function viewProfile() {
   const me = DB.myName();
   const mine = DB.events().filter((e) => e.owner === me);
-  const authUser = window.EV_SUPABASE_USER || null;
   return shell(`
     <div class="greet"><h1>Профиль</h1></div>
     <div class="card card-p" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
       <span class="ava a1" style="width:64px;height:64px;font-size:22px;border-radius:18px">${esc(initials(me))}</span>
-      <div class="grow" style="flex:1;min-width:180px"><h2>${esc(me)}</h2><p class="muted small" style="margin:2px 0 0">${authUser ? esc(authUser.email || "аккаунт EventVote") : "локальный демо-профиль"}</p><p class="small muted">${authUser ? "Supabase Auth · аккаунт подключён" : "Пока без серверного аккаунта"}</p></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${authUser ? '<button class="btn btn-danger btn-sm" data-act="logout">Выйти</button>' : '<button class="btn btn-primary btn-sm" data-act="login">Создать аккаунт / войти</button>'}</div>
+      <div class="grow" style="flex:1;min-width:180px"><h2>${esc(me)}</h2><p class="muted small" style="margin:2px 0 0">@${esc(DB.state.me?.username || "guest")}</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" data-act="edit-profile">Редактировать</button><button class="btn btn-danger btn-sm" data-act="logout">Выйти</button></div>
     </div>
     <div class="stat-grid" style="margin-top:16px">
-      <div class="stat"><b>${DB.events().length}</b><small>мероприятий на этом устройстве</small></div>
-      <div class="stat"><b>${mine.length}</b><small>создано локально</small></div>
-      <div class="stat"><b>${DB.events().flatMap((e) => e.questions).filter((q) => q.options.some((o) => o.votes.includes(me))).length}</b><small>локальных голосов</small></div>
+      <div class="stat"><b>${DB.events().length}</b><small>мероприятий</small></div>
+      <div class="stat"><b>${mine.length}</b><small>создано мной</small></div>
+      <div class="stat"><b>${
+        DB.events()
+          .flatMap((e) => e.questions)
+          .filter((q) => q.options.some((o) => o.votes.includes(me))).length
+      }</b><small>голосов отдано</small></div>
     </div>
     <div class="sec" style="margin-top:26px"><div class="sec-head"><h2>Созданные мной</h2></div>
       ${mine.length ? `<div class="grid-cards">${mine.map(evCard).join("")}</div>` : empty("events", "Пока ничего не создали", "Попробуйте — это быстро")}</div>`);
 }
-k";
+
+function viewSettings() {
+  const s = DB.state;
+  const dark = document.documentElement.dataset.theme === "dark";
   return shell(`
     <div class="greet"><h1>Настройки</h1></div>
     <div class="card card-p">
@@ -842,19 +847,56 @@ function sheetLogin() {
   const me = DB.state.me || {};
   sheet(`<div class="auth-modal">
     <div class="auth-modal-icon">${icon("user", 22)}</div>
-    <div class="auth-modal-head"><h2>Вход в EventVote</h2><p class="sub">Войдите в аккаунт или создайте новый. Для регистрации подойдёт любой действующий email.</p></div>
-    <form data-form="auth">
-      <div class="fld"><span>Имя</span><input id="authName" maxlength="40" placeholder="Как вас называть" value="${esc(me.name || "")}" autocomplete="name"></div>
-      <div class="fld"><span>Email</span><input id="authEmail" type="email" placeholder="name@example.com" required autocomplete="email"></div>
-      <div class="fld"><span>Пароль</span><input id="authPassword" type="password" minlength="8" placeholder="Не менее 8 символов" required autocomplete="current-password"></div>
-      <div class="fld"><span>Никнейм (для регистрации)</span><div class="username-input"><b>@</b><input id="authUsername" maxlength="24" placeholder="andre" value="${esc(me.username || "")}" autocomplete="username" spellcheck="false"></div><small class="field-hint">3–24 символа: латиница, цифры, _ или -</small></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-        <button class="btn btn-primary" type="submit" name="authMode" value="login">Войти</button>
-        <button class="btn btn-outline" type="submit" name="authMode" value="register">Создать аккаунт</button>
-      </div>
-      <p class="small muted" id="authHint" aria-live="polite" style="margin-top:12px">Если регистрация требует подтверждения email, сначала проверьте почту.</p>
+    <div class="auth-modal-head"><h2>${me.name ? "Профиль EventVote" : "Создать профиль"}</h2><p class="sub">Никнейм нужен, чтобы участники всегда понимали, кто есть кто. Два одинаковых никнейма невозможны.</p></div>
+    <form data-form="login">
+      <div class="fld"><span>Как вас называть</span><input id="lName" maxlength="40" placeholder="Андре" value="${esc(me.name || "")}" required autocomplete="name"></div>
+      <div class="fld"><span>Уникальный никнейм</span><div class="username-input"><b>@</b><input id="lUser" maxlength="24" placeholder="andre" value="${esc(me.username || "")}" required autocomplete="username" spellcheck="false"></div><small id="usernameHint" class="field-hint">3–24 символа: латиница, цифры, _ или -</small></div>
+      <button class="btn btn-primary btn-block" id="loginSubmit">Продолжить в EventVote</button>
     </form>
   </div>`);
+  const input = $("#lUser"),
+    hint = $("#usernameHint"),
+    btn = $("#loginSubmit");
+  const check = () => {
+    const u = input.value.trim().replace(/^@+/, "").toLowerCase();
+    const valid = /^[a-z0-9_-]{3,24}$/.test(u);
+    const available = valid && DB.usernameAvailable(u);
+    hint.textContent = !valid
+      ? "3–24 символа: латиница, цифры, _ или -"
+      : available
+        ? "никнейм свободен"
+        : "этот никнейм уже используется на этом устройстве";
+    hint.className = "field-hint " + (available ? "good" : "bad");
+    btn.disabled = !available || !$("#lName").value.trim();
+  };
+  input.addEventListener("input", check);
+  $("#lName").addEventListener("input", check);
+  check();
+}
+
+function sheetInvite(e) {
+  const link =
+    (location.protocol === "file:"
+      ? "eventvote.app"
+      : location.origin + location.pathname) +
+    "#join/" +
+    e.code;
+  sheet(`<h2>Пригласить в «${esc(e.name)}»</h2><p class="sub">Код, QR или ссылка — как удобнее</p>
+    <div style="text-align:center"><p class="kbd-code" style="font-size:22px;display:inline-block">${esc(e.code)}</p></div>
+    <div class="qr-wrap">${qr(link)}</div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-outline btn-sm" data-act="copy" data-copy="${esc(e.code)}">Копировать код</button>
+      <button class="btn btn-primary btn-sm" data-act="copy" data-copy="${esc(link)}">${icon("link", 14)} Копировать ссылку</button>
+    </div>`);
+}
+function sheetAddQ(e) {
+  sheet(`<h2>Новый вопрос</h2><p class="sub">Участники увидят его сразу</p>
+    <form data-form="addq" data-id="${e.id}">
+      <div class="fld">Вопрос<input id="aqText" maxlength="100" placeholder="Куда пойдём?" required></div>
+      <div class="fld">Варианты (каждый с новой строки)<textarea id="aqOpts" rows="3" maxlength="400" placeholder="Боулинг&#10;Кино&#10;Ресторан" required></textarea></div>
+      <label class="fld" style="display:flex;align-items:center;gap:8px;flex-direction:row"><input id="aqMulti" type="checkbox" style="width:auto"> можно выбрать несколько</label>
+      <label class="fld" style="display:flex;align-items:center;gap:8px;flex-direction:row"><input id="aqAnon" type="checkbox" style="width:auto"> анонимно (скрыть, кто как голосовал)</label>
+      <button class="btn btn-primary btn-block">Добавить вопрос</button></form>`);
 }
 
 /* ---------- actions & forms ---------- */
@@ -907,20 +949,14 @@ document.addEventListener("click", (e) => {
     case "logout":
       confirmSheet(
         "Выйти из аккаунта?",
-        "Вы завершите серверную сессию. Локальные демо-данные на этом устройстве пока сохраняются.",
+        "Вы останетесь участником мероприятий, но для новых действий нужно будет войти снова.",
         "Выйти",
-        async () => {
-          try {
-            if (window.EV_AUTH) await window.EV_AUTH.logout();
-            window.EV_SUPABASE_USER = null;
-            DB.setMe(null);
-            DB.state.onboarded = false;
-            DB.persist();
-            toast("Вы вышли из аккаунта");
-            go("landing");
-          } catch (error) {
-            toast(error?.message || "Не удалось выйти");
-          }
+        () => {
+          DB.setMe(null);
+          DB.state.onboarded = false;
+          DB.persist();
+          toast("Вы вышли");
+          go("landing");
         },
       );
       break;
@@ -1255,50 +1291,21 @@ document.addEventListener("submit", (e) => {
       }
       break;
     }
-    case "auth": {
-      const submitter = e.submitter;
-      const mode = submitter?.value || "login";
-      const email = $("#authEmail").value.trim();
-      const password = $("#authPassword").value;
-      const name = $("#authName").value.trim();
-      const username = $("#authUsername").value.trim().replace(/^@+/, "").toLowerCase();
-      const hint = $("#authHint");
-      if (mode === "register" && (!name || !/^[a-z0-9_-]{3,24}$/.test(username))) {
-        toast("Для регистрации укажите имя и никнейм");
+    case "login": {
+      const name = $("#lName").value.trim(),
+        username = $("#lUser").value.trim().replace(/^@+/, "").toLowerCase();
+      if (!name || !/^[a-z0-9_-]{3,24}$/.test(username)) {
+        toast("Проверьте имя и никнейм");
         break;
       }
-      if (mode === "register" && password.length < 8) {
-        toast("Пароль должен содержать не менее 8 символов");
+      if (!DB.usernameAvailable(username)) {
+        toast("Этот никнейм уже используется на этом устройстве");
         break;
       }
-      if (hint) hint.textContent = mode === "register" ? "Создаём аккаунт…" : "Выполняем вход…";
-      const buttons = f.querySelectorAll('button[type="submit"]');
-      buttons.forEach(b => b.disabled = true);
-      try {
-        if (!window.EV_AUTH) throw new Error("Сервис авторизации не загрузился");
-        if (mode === "register") {
-          const result = await window.EV_AUTH.register(email, password, name);
-          if (!result.session) {
-            closeSheet();
-            toast("Аккаунт создан. Подтвердите email, затем войдите.", true);
-            return;
-          }
-        } else {
-          await window.EV_AUTH.login(email, password);
-        }
-        const profile = await window.EV_AUTH.profile();
-        const user = await window.EV_AUTH.session();
-        const displayName = profile?.display_name || user?.user?.user_metadata?.display_name || name || email.split("@")[0];
-        DB.setMe({ id: user.user.id, name: displayName, username: profile?.username || username || displayName.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24) || "user" });
-        closeSheet();
-        toast(mode === "register" ? "Аккаунт EventVote создан" : "Вы вошли в EventVote", true);
-        go("home");
-      } catch (error) {
-        if (hint) hint.textContent = error?.message || "Не удалось выполнить запрос";
-        toast(error?.message || "Ошибка авторизации");
-      } finally {
-        buttons.forEach(b => b.disabled = false);
-      }
+      DB.createProfile(name, username);
+      closeSheet();
+      toast("Профиль готов, " + name + "!", true);
+      go("home");
       break;
     }
     case "room": {
@@ -1381,147 +1388,6 @@ document.addEventListener("submit", (e) => {
     history.replaceState(null, "", location.pathname);
   }
   render();
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
-    navigator.serviceWorker.register("sw.js").catch(() => {});
-})();    case "auth": {
-      const mode = e.submitter?.value || "login";
-      const email = $("#authEmail").value.trim();
-      const password = $("#authPassword").value;
-      const name = $("#authName").value.trim();
-      const username = $("#authUsername").value.trim().replace(/^@+/, "").toLowerCase();
-      const hint = $("#authHint");
-      if (mode === "register" && (!name || !/^[a-z0-9_-]{3,24}$/.test(username))) {
-        toast("Для регистрации укажите имя и никнейм");
-        break;
-      }
-      if (mode === "register" && password.length < 8) {
-        toast("Пароль должен содержать не менее 8 символов");
-        break;
-      }
-      if (hint) hint.textContent = mode === "register" ? "Создаём аккаунт…" : "Выполняем вход…";
-      const buttons = f.querySelectorAll('button[type="submit"]');
-      buttons.forEach(b => b.disabled = true);
-      try {
-        if (!window.EV_AUTH) throw new Error("Сервис авторизации не загрузился");
-        if (mode === "register") {
-          const result = await window.EV_AUTH.register(email, password, name);
-          if (!result.session) {
-            closeSheet();
-            toast("Аккаунт создан. Подтвердите email, затем войдите.", true);
-            return;
-          }
-        } else {
-          await window.EV_AUTH.login(email, password);
-        }
-        const profile = await window.EV_AUTH.profile();
-        const user = await window.EV_AUTH.session();
-        const displayName = profile?.display_name || user?.user?.user_metadata?.display_name || name || email.split("@")[0];
-        DB.setMe({ id: user.user.id, name: displayName, username: profile?.username || username || displayName.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24) || "user" });
-        closeSheet();
-        toast(mode === "register" ? "Аккаунт EventVote создан" : "Вы вошли в EventVote", true);
-        go("home");
-      } catch (error) {
-        if (hint) hint.textContent = error?.message || "Не удалось выполнить запрос";
-        toast(error?.message || "Ошибка авторизации");
-      } finally {
-        buttons.forEach(b => b.disabled = false);
-      }
-      break;
-    }
-    case "room": {
-      DB.createRoom($("#rName").value.trim());
-      closeSheet();
-      toast("Комната создана", true);
-      render();
-      break;
-    }
-    case "msg": {
-      const inp = $("#msgIn");
-      const txt = inp.value.trim();
-      if (!txt) break;
-      DB.addMessage(f.dataset.id, txt);
-      inp.value = "";
-      render();
-      break;
-    }
-    case "addq": {
-      DB.addQuestion(f.dataset.id, {
-        text: $("#aqText").value.trim(),
-        options: $("#aqOpts")
-          .value.split("\n")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        multi: $("#aqMulti").checked,
-        anonymous: $("#aqAnon").checked,
-      });
-      closeSheet();
-      toast("Вопрос добавлен", true);
-      render();
-      break;
-    }
-    case "task":
-      DB.addTask(
-        f.dataset.id,
-        $("#tText").value.trim(),
-        $("#tWho").value.trim(),
-      );
-      closeSheet();
-      toast("Задача добавлена", true);
-      render();
-      break;
-    case "exp":
-      DB.addExpense(
-        f.dataset.id,
-        $("#xTitle").value.trim(),
-        $("#xSum").value,
-        "",
-      );
-      closeSheet();
-      toast("Расход записан", true);
-      render();
-      break;
-    case "member":
-      DB.addMember(f.dataset.id, $("#mName").value.trim());
-      closeSheet();
-      toast("Участник добавлен", true);
-      render();
-      break;
-  }
-});
-
-/* ---------- boot ---------- */
-(function boot() {
-  applyTheme();
-  const restoreAuth = async () => {
-    try {
-      const session = await window.EV_AUTH?.session();
-      if (session?.user) {
-        window.EV_SUPABASE_USER = session.user;
-        const profile = await window.EV_AUTH.profile();
-        const displayName = profile?.display_name || session.user.user_metadata?.display_name || session.user.email?.split("@")[0] || "Пользователь";
-        DB.setMe({
-          id: session.user.id,
-          name: displayName,
-          username: profile?.username || displayName.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24) || "user"
-        });
-        route = { page: "home", id: null, tab: "overview" };
-      }
-    } catch (error) {
-      console.warn("EventVote auth restore:", error?.message || error);
-    }
-    // deep link: #join/CODE
-    const m = location.hash.match(/#join\/([A-Z0-9]{6})/i);
-    if (m) {
-      DB.markOnboarded();
-      const ev = DB.eventByCode(m[1]);
-      const room = DB.roomByCode(m[1]);
-      if (ev) route = { page: "event", id: ev.id, tab: "overview" };
-      else if (room) route = { page: "rooms", id: null, tab: "overview" };
-      history.replaceState(null, "", location.pathname);
-    }
-    render();
-  };
-  restoreAuth();
   if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
     navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
