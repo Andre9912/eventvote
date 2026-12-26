@@ -104,3 +104,10 @@ input,textarea,select{font-size:16px!important;touch-action:manipulation}
  .create-modal .modal-actions .btn{flex:1;min-width:0}
  .create-fields-grid{gap:9px}
 }
+
+/* Explicit "not decided yet" choices in the event form */
+.undecided-toggle{display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:max-content;max-width:100%;margin-top:8px;color:var(--muted)!important;font-size:11px!important;font-weight:600;cursor:pointer}
+.undecided-toggle input{width:16px;height:16px;margin:0;accent-color:var(--purple);flex:none}
+.undecided-toggle span{line-height:1.35}
+.create-modal .field>input:disabled,.create-modal .budget-input-wrap input:disabled{opacity:.48;background:#f3f2f8;cursor:not-allowed}
+.create-modal .budget-field .undecided-toggle{margin-top:12px}
