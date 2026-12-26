@@ -109,6 +109,53 @@ create table public.poll_votes (
   unique (poll_id, option_id, user_id)
 );
 
+-- Serialize vote writes per poll and enforce poll/option consistency.
+-- This also prevents multiple selections in single-choice polls under concurrency.
+create or replace function public.validate_poll_vote()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_poll public.polls%rowtype;
+  v_option_poll_id uuid;
+begin
+  select * into v_poll
+  from public.polls
+  where id = new.poll_id
+  for update;
+
+  if not found or v_poll.status <> 'open'
+     or (v_poll.closes_at is not null and v_poll.closes_at <= now()) then
+    raise exception 'This poll is not open';
+  end if;
+
+  select poll_id into v_option_poll_id
+  from public.poll_options
+  where id = new.option_id;
+
+  if v_option_poll_id is distinct from new.poll_id then
+    raise exception 'Option does not belong to this poll';
+  end if;
+
+  if not v_poll.multiple_choice and exists (
+    select 1 from public.poll_votes pv
+    where pv.poll_id = new.poll_id
+      and pv.user_id = new.user_id
+      and pv.id is distinct from new.id
+  ) then
+    raise exception 'Only one option may be selected in this poll';
+  end if;
+
+  return new;
+end;
+$;
+
+create trigger validate_poll_vote_before_write
+before insert or update on public.poll_votes
+for each row execute function public.validate_poll_vote();
+
 create table public.event_plans (
   event_id uuid primary key references public.events(id) on delete cascade,
   event_date date,
@@ -283,9 +330,20 @@ on public.poll_options for all to authenticated
 using (exists (select 1 from public.polls p where p.id = poll_id and (p.created_by = (select auth.uid()) or public.is_event_organizer(p.event_id))))
 with check (exists (select 1 from public.polls p where p.id = poll_id and (p.created_by = (select auth.uid()) or public.is_event_organizer(p.event_id))));
 
-create policy "Members can view votes"
+-- Individual votes are hidden for anonymous polls and while results are configured as hidden.
+-- Aggregate results should be exposed through a separately authorized RPC.
+create policy "Members can view permitted votes"
 on public.poll_votes for select to authenticated
-using (exists (select 1 from public.polls p where p.id = poll_id and public.is_event_member(p.event_id)));
+using (
+  user_id = (select auth.uid())
+  or exists (
+    select 1 from public.polls p
+    where p.id = poll_id
+      and public.is_event_member(p.event_id)
+      and p.is_anonymous = false
+      and (p.results_visible_before_close = true or p.status <> 'open')
+  )
+);
 create policy "Members can cast their own votes"
 on public.poll_votes for insert to authenticated
 with check (
@@ -302,7 +360,13 @@ create policy "Users can change their own votes while poll is open"
 on public.poll_votes for delete to authenticated
 using (
   user_id = (select auth.uid())
-  and exists (select 1 from public.polls p where p.id = poll_id and p.status = 'open')
+  and exists (
+    select 1 from public.polls p
+    where p.id = poll_id
+      and p.status = 'open'
+      and (p.closes_at is null or p.closes_at > now())
+      and public.is_event_member(p.event_id)
+  )
 );
 
 create policy "Members can view event plans"
