@@ -1,18 +1,34 @@
 # EventVote mobile
 
-Native iOS and Android client built with Expo, React Native and TypeScript. It uses the existing EventVote Supabase project. The web client is not modified.
+Native iOS/Android client built with Expo, React Native and TypeScript. It reuses the existing EventVote Supabase backend and does not change the production web app or database.
 
-## Local setup
+## Included in this branch
 
-1. Install Node.js LTS.
-2. Copy .env.example to .env in this directory.
-3. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY.
-4. Run npm install.
-5. Run npx expo install --fix to align native package versions with the installed Expo SDK.
-6. Run npx expo start and scan the QR code with Expo Go.
+- Email/password sign-up and sign-in with persistent Supabase session
+- Event list, active/archive filter, event creation
+- Event details screen with overview, participant list, chat and polls
+- Send chat messages
+- Create a single-choice poll and vote / unvote
+- Expo EAS build profiles for development, preview and production
 
-Only the Supabase publishable key belongs in the mobile client. Never add a service-role or secret key.
+## Supabase configuration
 
-## Current milestone
+The app uses the existing public Supabase URL and publishable key. Set these environment variables for the Expo build:
 
-Native app shell, email/password authentication, event list and event creation are scaffolded. Chat, polls, invitations and event detail screens are next.
+- `EXPO_PUBLIC_SUPABASE_URL`
+- `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+
+Only the public publishable key is allowed in the mobile client. Never put a service-role key or database password in app code or build variables.
+
+## Build and test
+
+This project has not yet been compiled or tested on a device. Before the first build, align Expo dependencies with the SDK using `npx expo install --fix`, then run TypeScript checks and an Expo preview build.
+
+For a phone-only workflow, use a browser-based cloud development environment connected to this repository, or configure Expo EAS cloud builds. A native iOS App Store release still requires Apple Developer account and App Store Connect setup.
+
+## Known gaps
+
+- Event plan editing and invite-link creation/acceptance are not yet in the native client.
+- Chat currently loads recent messages on screen open / after sending; realtime subscriptions and reactions are next.
+- Polls support creating a single-choice poll and voting; closing polls, advanced settings and result visibility controls are not yet implemented.
+- Push notifications, profile editing, deep links, offline behavior and App Store submission are not implemented.
