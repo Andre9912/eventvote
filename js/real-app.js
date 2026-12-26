@@ -215,7 +215,7 @@ async function boot(){
  }catch(e){root.innerHTML='<div class="loading"><div><h2>Не удалось открыть EventVote</h2><p>'+esc(errorText(e))+'</p><button class="btn btn-primary" onclick="location.reload()">Повторить</button></div></div>'}
 }
 async function startApp(){try{loading();await Promise.all([loadProfile(),loadEvents()]);await routeInviteOrHome()}catch(e){toast(errorText(e));authView()}}
-root.addEventListener("pointerdown",ev=>{const card=ev.target.closest("[data-event-card]");if(!card||ev.target.closest("button"))return;clearTimeout(longPressTimer);longPressTimer=setTimeout(()=>{suppressCardClick=true;manageEvent(card.dataset.eventCard)},550)});
+root.addEventListener("pointerdown",ev=>{const card=ev.target.closest("[data-event-card]");if(!card||ev.target.closest("[data-manage-event]"))return;clearTimeout(longPressTimer);longPressTimer=setTimeout(()=>{suppressCardClick=true;manageEvent(card.dataset.eventCard)},550)});
 root.addEventListener("pointerup",()=>clearTimeout(longPressTimer));
 root.addEventListener("pointerleave",()=>clearTimeout(longPressTimer));
 root.addEventListener("pointercancel",()=>clearTimeout(longPressTimer));
