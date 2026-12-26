@@ -1,5 +1,6 @@
 /* EventVote 2.0 — Supabase-backed MVP */
 "use strict";
+const votingRequests = new Set();
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const initials = n => String(n||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
@@ -142,10 +143,26 @@ function pollModal(){
  f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f),opts=String(d.get("options")).split("\n").map(x=>x.trim()).filter(Boolean);if(opts.length<2){toast("Добавь минимум два варианта");return}try{const {data,error}=await client.from("polls").insert({event_id:current.id,created_by:session.user.id,title:String(d.get("title")).trim(),kind:d.get("kind"),multiple_choice:d.has("multiple")}).select("id").single();if(error)throw error;const {error:oe}=await client.from("poll_options").insert(opts.slice(0,12).map((label,position)=>({poll_id:data.id,label,position})));if(oe)throw oe;$("#modal-wrap")?.remove();tab="polls";await renderEvent();toast("Голосование создано")}catch(e){toast(errorText(e))}};
 }
 async function vote(pollId,optionId){
- const {data:p,error:pe}=await client.from("polls").select("id,status,multiple_choice,closes_at").eq("id",pollId).single();if(pe)throw pe;if(p.status!=="open"||(p.closes_at&&new Date(p.closes_at)<=new Date()))throw new Error("Голосование уже закрыто");
- const {data:mine,error:me}=await client.from("poll_votes").select("id,option_id").eq("poll_id",pollId).eq("user_id",session.user.id);if(me)throw me;
- if(!p.multiple_choice){const {error:de}=await client.from("poll_votes").delete().eq("poll_id",pollId).eq("user_id",session.user.id);if(de)throw de;if(mine?.some(v=>v.option_id===optionId)){toast("Выбор снят");await renderEvent();return}}
- const {error}=await client.from("poll_votes").insert({poll_id:pollId,option_id:optionId,user_id:session.user.id});if(error)throw error;toast("Голос сохранён");await renderEvent();
+ const requestKey=pollId+":"+optionId;
+ if(votingRequests.has(requestKey))return;
+ votingRequests.add(requestKey);
+ try{
+  const {data:p,error:pe}=await client.from("polls").select("id,status,multiple_choice,closes_at").eq("id",pollId).single();if(pe)throw pe;
+  if(p.status!=="open"||(p.closes_at&&new Date(p.closes_at)<=new Date()))throw new Error("Голосование уже закрыто");
+  const {data:mine,error:me}=await client.from("poll_votes").select("id,option_id").eq("poll_id",pollId).eq("user_id",session.user.id);if(me)throw me;
+  const existing=mine?.find(v=>v.option_id===optionId);
+  if(existing){
+   const {error:de}=await client.from("poll_votes").delete().eq("id",existing.id);if(de)throw de;
+   toast("Выбор снят");
+  }else{
+   if(!p.multiple_choice){
+    const {error:de}=await client.from("poll_votes").delete().eq("poll_id",pollId).eq("user_id",session.user.id);if(de)throw de;
+   }
+   const {error}=await client.from("poll_votes").insert({poll_id:pollId,option_id:optionId,user_id:session.user.id});if(error)throw error;
+   toast("Голос сохранён");
+  }
+  await renderEvent();
+ }finally{votingRequests.delete(requestKey)}
 }
 async function routeInviteOrHome(){
  const token=new URLSearchParams(location.search).get("invite")||location.hash.match(/^#invite=([a-f0-9]{64})$/i)?.[1];
