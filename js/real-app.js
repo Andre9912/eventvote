@@ -16,7 +16,7 @@ const toast = msg => {let n=document.createElement("div");n.className="toast";n.
 const setBusy = v => {busy=v;document.querySelectorAll("button[type=submit]").forEach(b=>b.disabled=v)};
 const initialsAvatar = name => '<span class="avatar">'+esc(initials(name))+'</span>';
 function loading(){root.innerHTML='<div class="loading"><div><div class="spinner"></div>Загружаем EventVote</div></div>'}
-function brand(){return '<div class="brand"><img src="assets/logo.png" alt="EventVote"><strong>event<span>vote</span></strong></div>'}
+function brand(){return '<div class="brand"><img src="assets/logo.png" alt="Логотип"></div>'}
 function authView(mode="login",email=""){
  const signup=mode==="signup";
  const verify=mode==="verify";
@@ -64,7 +64,7 @@ function eventCard(e){
 }
 function dashboard(){
  const upcoming=events.filter(e=>e.status!=="completed"&&e.status!=="cancelled"&&!(e.event_members||[]).find(m=>m.user_id===session.user.id)?.archived_at);
- const content='<div class="home-brand-lockup"><img src="assets/logo.png" alt="Логотип EventVote"><span>EventVote</span></div><div class="eyebrow">ТВОЁ ПРОСТРАНСТВО</div><div class="page-head"><div><h1>Мои события</h1><p>Всё, о чём вы договорились вместе.</p></div><button class="btn btn-primary" data-action="create">Создать событие</button></div><div class="stats"><div class="stat"><span>АКТИВНЫЕ СОБЫТИЯ</span><strong>'+upcoming.length+'</strong><small>В работе сейчас</small></div><div class="stat"><span>ЗАВЕРШЁННЫЕ</span><strong>'+events.filter(e=>e.status==="completed").length+'</strong><small>Уже состоялись</small></div><div class="stat"><span>ВСЕГО СОБЫТИЙ</span><strong>'+events.length+'</strong><small>В твоём аккаунте</small></div></div><div class="section-head"><div><h2>Ближайшие события</h2><p>Открой событие, чтобы продолжить обсуждение.</p></div><button class="text-btn" data-page="events">Все события →</button></div>'+(upcoming.length?'<div class="event-grid">'+upcoming.map(eventCard).join("")+'</div>':empty("Пока нет событий","Создай первое событие и пригласи участников по ссылке.",'<button class="btn btn-primary" data-action="create">Создать событие</button>'));
+ const content='<div class="eyebrow">ТВОЁ ПРОСТРАНСТВО</div><div class="page-head"><div><h1>Мои события</h1><p>Всё, о чём вы договорились вместе.</p></div><button class="btn btn-primary" data-action="create">Создать событие</button></div><div class="stats"><div class="stat"><span>АКТИВНЫЕ СОБЫТИЯ</span><strong>'+upcoming.length+'</strong><small>В работе сейчас</small></div><div class="stat"><span>ЗАВЕРШЁННЫЕ</span><strong>'+events.filter(e=>e.status==="completed").length+'</strong><small>Уже состоялись</small></div><div class="stat"><span>ВСЕГО СОБЫТИЙ</span><strong>'+events.length+'</strong><small>В твоём аккаунте</small></div></div><div class="section-head"><div><h2>Ближайшие события</h2><p>Открой событие, чтобы продолжить обсуждение.</p></div><button class="text-btn" data-page="events">Все события →</button></div>'+(upcoming.length?'<div class="event-grid">'+upcoming.map(eventCard).join("")+'</div>':empty("Пока нет событий","Создай первое событие и пригласи участников по ссылке.",'<button class="btn btn-primary" data-action="create">Создать событие</button>'));
  shell(content,"home");
 }
 function eventsPage(){
