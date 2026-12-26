@@ -198,7 +198,7 @@ root.addEventListener("click",async ev=>{
  if(b.dataset.auth){authView(b.dataset.auth,pendingSignupEmail||"");return}
  if(b.hasAttribute("data-toggle-password")){const input=$("#auth-password");if(input){const show=input.type==="password";input.type=show?"text":"password";b.innerHTML=eyeIcon(show);b.setAttribute("aria-label",show?"Скрыть пароль":"Показать пароль");b.setAttribute("aria-pressed",String(show))}return}
  if(b.dataset.resend==="signup"){const email=pendingSignupEmail||$("#auth-form [name=email]")?.value;if(email){try{const {error}=await client.auth.resend({type:"signup",email});if(error)throw error;toast("Новый код отправлен.")}catch(e){toast(errorText(e))}}return}
- if(b.dataset.page){if(b.dataset.page==="home")dashboard();else if(b.dataset.page==="events")eventsPage();else if(b.dataset.page==="profile")profilePage();else invitesPage();return}
+ if(b.dataset.page){if(b.dataset.page==="home")dashboard();else if(b.dataset.page==="events")eventsPage();else if(b.dataset.page==="profile")profilePage();else if(b.dataset.page==="notifications")notificationsPage();else invitesPage();return}
  if(b.dataset.open){await openEvent(b.dataset.open);return}
  if(b.dataset.tab){tab=b.dataset.tab;await renderEvent();return}
  if(b.dataset.poll){tab="polls";await renderEvent();return}
@@ -211,6 +211,8 @@ root.addEventListener("click",async ev=>{
  if(b.dataset.action==="new-poll"){pollModal();return}
  if(b.dataset.action==="logout"){confirmLogout();return}
  if(b.dataset.action==="back-event"&&current){await renderEvent();return}
+ if(b.dataset.action==="read-all"){try{const {error}=await client.from("notifications").update({read_at:new Date().toISOString()}).is("read_at",null);if(error)throw error;await notificationsPage()}catch(e){toast(errorText(e))}return}
+ if(b.dataset.notification){const id=b.dataset.notification,eventId=b.dataset.event;try{const {error}=await client.from("notifications").update({read_at:new Date().toISOString()}).eq("id",id);if(error)throw error;if(eventId)await openEvent(eventId);else await notificationsPage()}catch(e){toast(errorText(e))}return}
  if(b.dataset.vote){try{await vote(b.dataset.vote,b.dataset.option)}catch(e){toast(errorText(e))}}
 });
 root.addEventListener("submit",async ev=>{
@@ -239,6 +241,11 @@ function profilePage(){
 function editProfileModal(){
  const f=modal("Редактировать профиль",'<div class="field"><label>Имя</label><input name="display_name" maxlength="60" required value="'+esc(profile?.display_name||"")+'" placeholder="Как тебя показывать в событиях?"></div><div class="field"><label>Имя пользователя</label><input name="username" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" value="'+esc(profile?.username||"")+'" placeholder="username"><small class="muted">3–24 символа: латинские буквы, цифры и подчёркивание.</small></div><div class="field"><label>О себе</label><textarea name="bio" maxlength="240" placeholder="Коротко о себе">'+esc(profile?.bio||"")+'</textarea></div><div class="field"><label>Ссылка на фото профиля</label><input name="avatar_url" type="url" maxlength="500" value="'+esc(profile?.avatar_url||"")+'" placeholder="https://..."></div><div class="field"><label>Электронная почта</label><input value="'+esc(session.user.email||"")+'" disabled><small class="muted">Почту можно изменить отдельно в настройках безопасности.</small></div>');
  f.onsubmit=async ev=>{ev.preventDefault();if(busy)return;const d=new FormData(f),display_name=String(d.get("display_name")||"").trim(),raw=String(d.get("username")||"").trim(),username=raw?raw.toLowerCase():null,bio=String(d.get("bio")||"").trim()||null,avatar_url=String(d.get("avatar_url")||"").trim()||null;if(display_name.length<2){toast("Имя должно содержать хотя бы 2 символа.");return}if(username&&!/^[a-z0-9_]{3,24}$/.test(username)){toast("Проверь имя пользователя.");return}if(avatar_url){try{const u=new URL(avatar_url);if(!["http:","https:"].includes(u.protocol))throw new Error()}catch{toast("Укажи корректную ссылку на изображение.");return}}setBusy(true);try{const {data,error}=await client.from("profiles").update({display_name,username,bio,avatar_url,updated_at:new Date().toISOString()}).eq("id",session.user.id).select("id,username,display_name,avatar_url,bio").single();if(error){if(error.code==="23505")throw new Error("Это имя пользователя уже занято.");throw error}profile=data;$("#modal-wrap")?.remove();toast("Профиль обновлён.");profilePage()}catch(e){toast(errorText(e))}finally{setBusy(false)}};
+}
+async function notificationsPage(){
+ try{const {data,error}=await client.from("notifications").select("id,event_id,kind,title,body,read_at,created_at").order("created_at",{ascending:false}).limit(50);if(error)throw error;
+ const rows=data||[];shell('<div class="eyebrow">АКТИВНОСТЬ</div><div class="page-head"><div><h1>Уведомления</h1><p>Важные обновления по твоим событиям.</p></div>'+(rows.some(n=>!n.read_at)?'<button class="btn btn-outline" data-action="read-all">Отметить всё прочитанным</button>':'')+'</div>'+(rows.length?'<section class="card panel notification-list">'+rows.map(n=>'<button class="notification-row '+(!n.read_at?'unread':'')+'" data-notification="'+n.id+'" data-event="'+(n.event_id||'')+'"><span class="notification-dot"></span><span class="notification-copy"><b>'+esc(n.title)+'</b><small>'+esc(n.body||'')+'</small><time>'+new Date(n.created_at).toLocaleString('ru-RU')+'</time></span></button>').join('')+'</section>':empty("Пока тихо","Здесь появятся обновления по приглашениям и событиям.")),"notifications");
+ }catch(e){toast(errorText(e))}
 }
 function invitesPage(){shell('<div class="eyebrow">ПРИГЛАШЕНИЯ</div><div class="page-head"><div><h1>Приглашения</h1><p>Открывай ссылку, которую тебе отправили, чтобы присоединиться к событию.</p></div></div>'+empty("Ждём приглашений","Когда тебе отправят ссылку EventVote, открой её в этом браузере после входа в аккаунт.") ,"invites")}
 boot();
