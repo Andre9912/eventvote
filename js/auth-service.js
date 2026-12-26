@@ -10,6 +10,14 @@ window.EV_AUTH = {
       options: { data: { display_name: String(displayName || '').trim() } }
     });
     if (error) throw error;
+    if (data.user && !data.session) return data;
+    if (data.user && data.session) {
+      const { error: profileError } = await window.EV_SUPABASE.from('profiles').upsert({
+        id: data.user.id,
+        display_name: String(displayName || '').trim() || 'Пользователь'
+      }, { onConflict: 'id' });
+      if (profileError) throw profileError;
+    }
     return data;
   },
   async login(email, password) {
