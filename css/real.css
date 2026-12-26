@@ -21,7 +21,7 @@ input,textarea,select{font-size:16px!important;touch-action:manipulation}
 .otp-input{text-align:center;letter-spacing:10px;font-size:24px!important;font-weight:800;padding:16px!important}
 
 /* EventVote interface refinement */
-.brand img{border-radius:10px}
+.brand img{border-radius:0!important;overflow:visible;clip-path:none}
 .empty-mark span{font-size:13px;font-weight:800;letter-spacing:-.6px}
 .topbar{justify-content:space-between}
 .mobile-brand{display:none}
@@ -111,3 +111,6 @@ input,textarea,select{font-size:16px!important;touch-action:manipulation}
 .undecided-toggle span{line-height:1.35}
 .create-modal .field>input:disabled,.create-modal .budget-input-wrap input:disabled{opacity:.48;background:#f3f2f8;cursor:not-allowed}
 .create-modal .budget-field .undecided-toggle{margin-top:12px}
+
+/* Keep the original EventVote logo artwork intact in every header. */
+.brand img,.mobile-brand .brand img{border-radius:0!important;overflow:visible;clip-path:none;object-fit:contain}
