@@ -271,3 +271,28 @@ input,textarea,select{font-size:16px!important;touch-action:manipulation}
  .chat-heading{align-items:flex-start}
  .message-actions{opacity:1}
 }
+
+
+/* Clear EventVote branding on dashboard and authentication */
+.home-hero{display:flex;align-items:center;justify-content:space-between;gap:28px;min-height:220px;padding:34px 40px;margin:12px 0 30px;background:linear-gradient(115deg,#fff 0%,#fbfaff 65%,#f1efff 100%);border:1px solid #e9e6f8;border-radius:24px;box-shadow:0 10px 32px rgba(34,28,82,.045);overflow:hidden}
+.home-hero-copy{min-width:0}
+.home-hero-copy h1{font-size:clamp(30px,3.2vw,40px);line-height:1.12;letter-spacing:-1.6px;margin:9px 0 8px}
+.home-hero-copy p{color:var(--muted);margin:0 0 19px}
+.home-hero-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;flex:none;width:220px;color:#312b63;font-size:17px;font-weight:800;letter-spacing:-.6px}
+.home-hero-brand img{display:block;width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 12px 24px rgba(104,84,232,.16))}
+.auth-form-brand{display:flex;align-items:center;gap:15px;margin:0 0 30px}
+.auth-form-brand img{width:58px;height:58px;object-fit:contain;flex:none}
+.auth-form-brand h1{font-size:clamp(21px,2.2vw,27px);line-height:1.15;letter-spacing:-.9px;margin:0 0 5px}
+.auth-form-brand p{margin:0;color:var(--muted);font-size:12px}
+@media(max-width:620px){
+ .home-hero{min-height:0;padding:23px 20px;margin:8px 0 25px;gap:10px;border-radius:20px}
+ .home-hero-copy h1{font-size:27px;letter-spacing:-1.1px}
+ .home-hero-copy p{font-size:12px;max-width:230px}
+ .home-hero-copy .btn{padding:10px 12px;font-size:11px}
+ .home-hero-brand{width:88px;font-size:11px;gap:3px}
+ .home-hero-brand img{width:76px;height:76px}
+ .auth-form-brand{gap:11px;margin:0 0 25px}
+ .auth-form-brand img{width:48px;height:48px}
+ .auth-form-brand h1{font-size:21px}
+ .auth-panel{padding:32px 25px;min-height:100vh}
+}
