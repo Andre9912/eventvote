@@ -218,3 +218,16 @@ input,textarea,select{font-size:16px!important;touch-action:manipulation}
  .page-head>[data-action="create"]{display:none;}
  .main{padding-bottom:108px;}
 }
+
+
+/* Registration: centered, prominent logo above the form */
+.auth-form-brand{width:min(420px,100%);margin:0 auto 30px;display:flex;justify-content:center;position:static}
+.auth-form-brand .brand{justify-content:center;padding:0}
+.auth-form-brand .brand img{width:88px;height:88px;object-fit:contain}
+.auth-panel{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:42px}
+.auth-box{width:min(420px,100%)}
+.auth-art>.brand{display:none}
+@media(max-width:620px){.auth-panel{padding:42px 25px;min-height:100vh}.auth-form-brand{margin:0 auto 26px}.auth-form-brand .brand img{width:82px;height:82px}.page-head .btn{width:auto;align-self:flex-start}.page-head>[data-action="create"]{display:inline-flex!important}.nav .nav-create{display:flex}}
+@media(min-width:621px){.nav .nav-create{display:none}}
+/* Slightly larger app logo, preserving its existing position */
+.sidebar>.brand img{width:52px;height:52px}.mobile-brand .brand img{width:36px;height:36px}
