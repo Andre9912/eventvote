@@ -146,7 +146,7 @@ export default function App() {
           const plan = event.event_plans?.[0];
           const memberCount = event.event_members?.filter((m) => m.status === 'joined').length ?? 0;
           const date = plan?.event_date ? new Date(plan.event_date + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : 'Дата уточняется';
-          return <Pressable key={event.id} onPress={() => setSelectedEvent(event)} style={styles.eventCard}><View style={styles.eventTop}><View style={styles.dateBadge}><Text style={styles.dateText}>EV</Text></View><Text style={styles.status}>{event.status === 'confirmed' ? 'План утверждён' : 'Планирование'}</Text></View><Text style={styles.eventTitle}>{event.title}</Text><Text style={styles.eventMeta}>{date}{plan?.start_time ? ' · ' + plan.start_time.slice(0, 5) : ''}</Text><Text style={styles.eventMeta}>{plan?.place_name || 'Место уточняется'} · {memberCount} участников</Text></View></Pressable>;
+          return <Pressable key={event.id} onPress={() => setSelectedEvent(event)} style={styles.eventCard}><View style={styles.eventTop}><View style={styles.dateBadge}><Text style={styles.dateText}>EV</Text></View><Text style={styles.status}>{event.status === 'confirmed' ? 'План утверждён' : 'Планирование'}</Text></View><Text style={styles.eventTitle}>{event.title}</Text><Text style={styles.eventMeta}>{date}{plan?.start_time ? ' · ' + plan.start_time.slice(0, 5) : ''}</Text><Text style={styles.eventMeta}>{plan?.place_name || 'Место уточняется'} · {memberCount} участников</Text></Pressable>;
         })}
         <Text style={styles.bottomCaption}>EventVote · Планируйте встречи вместе</Text>
       </ScrollView>
