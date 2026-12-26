@@ -856,7 +856,6 @@ function sheetLogin() {
     </form>
   </div>`);
 }
-}
 
 /* ---------- actions & forms ---------- */
 document.addEventListener("click", (e) => {
