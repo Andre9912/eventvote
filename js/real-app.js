@@ -115,7 +115,22 @@ async function pollsView(id){
  const {data:polls,error}=await client.from("polls").select("id,title,kind,status,multiple_choice,is_anonymous,results_visible_before_close,closes_at,poll_options(id,label,position)").eq("event_id",id).order("created_at",{ascending:false});
  if(error)throw error;
  if(!polls?.length)return empty("Голосований пока нет","Добавьте вопрос, чтобы выбрать дату, место, бюджет или формат.",'<button class="btn btn-primary" data-action="new-poll">Создать голосование</button>');
- return '<div class="section-head"><h2>Все голосования</h2><button class="btn btn-primary" data-action="new-poll">'+icon("plus")+' Новое</button></div>'+polls.map(p=>'<div class="card panel" style="margin:12px 0"><div class="section-head" style="margin:0"><h3>'+esc(p.title)+'</h3><span class="status '+(p.status==="open"?"open":"done")+'">'+(p.status==="open"?"Открыто":"Закрыто")+'</span></div><div id="poll-'+p.id+'"><div class="poll-options">'+(p.poll_options||[]).map(o=>'<button class="poll-option" data-vote="'+p.id+'" data-option="'+o.id+'">'+esc(o.label)+'</button>').join("")+'</div></div></div>').join("");
+ const {data:votes,error:ve}=await client.from("poll_votes").select("poll_id,option_id,user_id").in("poll_id",polls.map(p=>p.id));
+ if(ve)throw ve;
+ return '<div class="section-head"><h2>Все голосования</h2><button class="btn btn-primary" data-action="new-poll">'+icon("plus")+' Новое</button></div>'+polls.map(p=>{
+  const pollVotes=(votes||[]).filter(v=>v.poll_id===p.id);
+  const canShowResults=!p.is_anonymous&&(p.status!=="open"||p.results_visible_before_close);
+  const total=pollVotes.length;
+  const options=(p.poll_options||[]).sort((a,b)=>a.position-b.position).map(o=>{
+   const count=pollVotes.filter(v=>v.option_id===o.id).length;
+   const percent=total?Math.round(count/total*100):0;
+   const selected=pollVotes.some(v=>v.option_id===o.id&&v.user_id===session.user.id);
+   if(!canShowResults)return '<button class="poll-option" data-vote="'+p.id+'" data-option="'+o.id+'" '+(p.status!=="open"?'disabled':'')+'>'+esc(o.label)+(selected?' · Твой выбор':'')+'</button>';
+   return '<div class="poll-result '+(selected?'selected':'')+'"><div class="poll-result-top"><span>'+esc(o.label)+(selected?' <small>Твой выбор</small>':'')+'</span><b>'+percent+'%</b></div><div class="poll-result-track"><span style="width:'+percent+'%"></span></div><div class="poll-result-count">'+count+' '+(count===1?'голос':count>=2&&count<=4?'голоса':'голосов')+'</div>'+(p.status==="open"?'<button class="poll-vote-again" data-vote="'+p.id+'" data-option="'+o.id+'">'+(selected?'Снять выбор':'Голосовать')+'</button>':'')+'</div>';
+  }).join("");
+  const note=canShowResults?'<p class="poll-total">Всего голосов: '+total+'</p>':p.is_anonymous?'<p class="poll-total">Анонимное голосование. Проценты не отображаются.</p>':'<p class="poll-total">Результаты появятся после закрытия голосования.</p>';
+  return '<div class="card panel" style="margin:12px 0"><div class="section-head" style="margin:0"><h3>'+esc(p.title)+'</h3><span class="status '+(p.status==="open"?"open":"done")+'">'+(p.status==="open"?"Открыто":"Закрыто")+'</span></div><div id="poll-'+p.id+'">'+(canShowResults?'<div class="poll-results">'+options+'</div>':'<div class="poll-options">'+options+'</div>')+note+'</div></div>';
+ }).join("");
 }
 async function inviteFlow(){
  const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
