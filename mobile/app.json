@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "EventVote",
+    "slug": "eventvote",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "eventvote",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.novacorelabs.eventvote" },
+    "android": { "package": "com.novacorelabs.eventvote" }
+  }
+}
