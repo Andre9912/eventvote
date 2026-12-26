@@ -652,29 +652,23 @@ function votePanel(e, q) {
 function viewProfile() {
   const me = DB.myName();
   const mine = DB.events().filter((e) => e.owner === me);
+  const authUser = window.EV_AUTH_USER || null;
   return shell(`
     <div class="greet"><h1>Профиль</h1></div>
     <div class="card card-p" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
       <span class="ava a1" style="width:64px;height:64px;font-size:22px;border-radius:18px">${esc(initials(me))}</span>
-      <div class="grow" style="flex:1;min-width:180px"><h2>${esc(me)}</h2><p class="muted small" style="margin:2px 0 0">@${esc(DB.state.me?.username || "guest")}</p></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" data-act="edit-profile">Редактировать</button><button class="btn btn-danger btn-sm" data-act="logout">Выйти</button></div>
+      <div class="grow" style="flex:1;min-width:180px"><h2>${esc(me)}</h2><p class="muted small" style="margin:2px 0 0">${authUser ? esc(authUser.email || "аккаунт EventVote") : "локальный демо-профиль"}</p><p class="small muted">${authUser ? "Supabase Auth · аккаунт подключён" : "Пока без серверного аккаунта"}</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${authUser ? '<button class="btn btn-danger btn-sm" data-act="logout">Выйти</button>' : '<button class="btn btn-primary btn-sm" data-act="login">Создать аккаунт / войти</button>'}</div>
     </div>
     <div class="stat-grid" style="margin-top:16px">
-      <div class="stat"><b>${DB.events().length}</b><small>мероприятий</small></div>
-      <div class="stat"><b>${mine.length}</b><small>создано мной</small></div>
-      <div class="stat"><b>${
-        DB.events()
-          .flatMap((e) => e.questions)
-          .filter((q) => q.options.some((o) => o.votes.includes(me))).length
-      }</b><small>голосов отдано</small></div>
+      <div class="stat"><b>${DB.events().length}</b><small>мероприятий на этом устройстве</small></div>
+      <div class="stat"><b>${mine.length}</b><small>создано локально</small></div>
+      <div class="stat"><b>${DB.events().flatMap((e) => e.questions).filter((q) => q.options.some((o) => o.votes.includes(me))).length}</b><small>локальных голосов</small></div>
     </div>
     <div class="sec" style="margin-top:26px"><div class="sec-head"><h2>Созданные мной</h2></div>
       ${mine.length ? `<div class="grid-cards">${mine.map(evCard).join("")}</div>` : empty("events", "Пока ничего не создали", "Попробуйте — это быстро")}</div>`);
 }
-
-function viewSettings() {
-  const s = DB.state;
-  const dark = document.documentElement.dataset.theme === "dark";
+k";
   return shell(`
     <div class="greet"><h1>Настройки</h1></div>
     <div class="card card-p">
