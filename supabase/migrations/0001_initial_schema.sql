@@ -116,7 +116,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_poll public.polls%rowtype;
   v_option_poll_id uuid;
@@ -150,7 +150,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 create trigger validate_poll_vote_before_write
 before insert or update on public.poll_votes
