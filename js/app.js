@@ -914,20 +914,22 @@ document.addEventListener("click", (e) => {
     case "logout":
       confirmSheet(
         "Выйти из аккаунта?",
-        "Вы останетесь участником мероприятий, но для новых действий нужно будет войти снова.",
+        "Вы завершите серверную сессию. Локальные демо-данные на этом устройстве пока сохраняются.",
         "Выйти",
-        () => {
-          DB.setMe(null);
-          DB.state.onboarded = false;
-          DB.persist();
-          toast("Вы вышли");
-          go("landing");
+        async () => {
+          try {
+            if (window.EV_AUTH) await window.EV_AUTH.logout();
+            DB.setMe(null);
+            DB.state.onboarded = false;
+            DB.persist();
+            toast("Вы вышли из аккаунта");
+            go("landing");
+          } catch (error) {
+            toast(error?.message || "Не удалось выйти");
+          }
         },
       );
-      break;
-    case "theme": {
-      const cur =
-        document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      break;eme === "dark" ? "light" : "dark";
       DB.setTheme(cur);
       applyTheme();
       render();
@@ -1493,22 +1495,35 @@ document.addEventListener("submit", (e) => {
 /* ---------- boot ---------- */
 (function boot() {
   applyTheme();
-  // deep link: #join/CODE
-  const m = location.hash.match(/#join\/([A-Z0-9]{6})/i);
-  if (m) {
-    DB.markOnboarded();
-    const ev = DB.eventByCode(m[1]);
-    const room = DB.roomByCode(m[1]);
-    if (ev) {
-      DB.joinByCode(ev.code);
-      route = { page: "event", id: ev.id, tab: "overview" };
-    } else if (room) {
-      DB.joinRoomByCode(room.code);
-      route = { page: "rooms", id: null, tab: "overview" };
+  const restoreAuth = async () => {
+    try {
+      const session = await window.EV_AUTH?.session();
+      if (session?.user) {
+        const profile = await window.EV_AUTH.profile();
+        const displayName = profile?.display_name || session.user.user_metadata?.display_name || session.user.email?.split("@")[0] || "Пользователь";
+        DB.setMe({
+          id: session.user.id,
+          name: displayName,
+          username: profile?.username || displayName.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24) || "user"
+        });
+        route = { page: "home", id: null, tab: "overview" };
+      }
+    } catch (error) {
+      console.warn("EventVote auth restore:", error?.message || error);
     }
-    history.replaceState(null, "", location.pathname);
-  }
-  render();
+    // deep link: #join/CODE
+    const m = location.hash.match(/#join\/([A-Z0-9]{6})/i);
+    if (m) {
+      DB.markOnboarded();
+      const ev = DB.eventByCode(m[1]);
+      const room = DB.roomByCode(m[1]);
+      if (ev) route = { page: "event", id: ev.id, tab: "overview" };
+      else if (room) route = { page: "rooms", id: null, tab: "overview" };
+      history.replaceState(null, "", location.pathname);
+    }
+    render();
+  };
+  restoreAuth();
   if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
     navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
