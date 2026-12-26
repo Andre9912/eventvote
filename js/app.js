@@ -861,16 +861,7 @@ function sheetLogin() {
     </form>
   </div>`);
 }
-);
-}
-function sheetAddQ(e) {
-  sheet(`<h2>Новый вопрос</h2><p class="sub">Участники увидят его сразу</p>
-    <form data-form="addq" data-id="${e.id}">
-      <div class="fld">Вопрос<input id="aqText" maxlength="100" placeholder="Куда пойдём?" required></div>
-      <div class="fld">Варианты (каждый с новой строки)<textarea id="aqOpts" rows="3" maxlength="400" placeholder="Боулинг&#10;Кино&#10;Ресторан" required></textarea></div>
-      <label class="fld" style="display:flex;align-items:center;gap:8px;flex-direction:row"><input id="aqMulti" type="checkbox" style="width:auto"> можно выбрать несколько</label>
-      <label class="fld" style="display:flex;align-items:center;gap:8px;flex-direction:row"><input id="aqAnon" type="checkbox" style="width:auto"> анонимно (скрыть, кто как голосовал)</label>
-      <button class="btn btn-primary btn-block">Добавить вопрос</button></form>`);
+ос</button></form>`);
 }
 
 /* ---------- actions & forms ---------- */
@@ -1268,6 +1259,133 @@ document.addEventListener("submit", (e) => {
     case "auth": {
       const submitter = e.submitter;
       const mode = submitter?.value || "login";
+      const email = $("#authEmail").value.trim();
+      const password = $("#authPassword").value;
+      const name = $("#authName").value.trim();
+      const username = $("#authUsername").value.trim().replace(/^@+/, "").toLowerCase();
+      const hint = $("#authHint");
+      if (mode === "register" && (!name || !/^[a-z0-9_-]{3,24}$/.test(username))) {
+        toast("Для регистрации укажите имя и никнейм");
+        break;
+      }
+      if (mode === "register" && password.length < 8) {
+        toast("Пароль должен содержать не менее 8 символов");
+        break;
+      }
+      if (hint) hint.textContent = mode === "register" ? "Создаём аккаунт…" : "Выполняем вход…";
+      const buttons = f.querySelectorAll('button[type="submit"]');
+      buttons.forEach(b => b.disabled = true);
+      try {
+        if (!window.EV_AUTH) throw new Error("Сервис авторизации не загрузился");
+        if (mode === "register") {
+          const result = await window.EV_AUTH.register(email, password, name);
+          if (!result.session) {
+            closeSheet();
+            toast("Аккаунт создан. Подтвердите email, затем войдите.", true);
+            return;
+          }
+        } else {
+          await window.EV_AUTH.login(email, password);
+        }
+        const profile = await window.EV_AUTH.profile();
+        const user = await window.EV_AUTH.session();
+        const displayName = profile?.display_name || user?.user?.user_metadata?.display_name || name || email.split("@")[0];
+        DB.setMe({ id: user.user.id, name: displayName, username: profile?.username || username || displayName.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24) || "user" });
+        closeSheet();
+        toast(mode === "register" ? "Аккаунт EventVote создан" : "Вы вошли в EventVote", true);
+        go("home");
+      } catch (error) {
+        if (hint) hint.textContent = error?.message || "Не удалось выполнить запрос";
+        toast(error?.message || "Ошибка авторизации");
+      } finally {
+        buttons.forEach(b => b.disabled = false);
+      }
+      break;
+    }
+    case "room": {
+      DB.createRoom($("#rName").value.trim());
+      closeSheet();
+      toast("Комната создана", true);
+      render();
+      break;
+    }
+    case "msg": {
+      const inp = $("#msgIn");
+      const txt = inp.value.trim();
+      if (!txt) break;
+      DB.addMessage(f.dataset.id, txt);
+      inp.value = "";
+      render();
+      break;
+    }
+    case "addq": {
+      DB.addQuestion(f.dataset.id, {
+        text: $("#aqText").value.trim(),
+        options: $("#aqOpts")
+          .value.split("\n")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        multi: $("#aqMulti").checked,
+        anonymous: $("#aqAnon").checked,
+      });
+      closeSheet();
+      toast("Вопрос добавлен", true);
+      render();
+      break;
+    }
+    case "task":
+      DB.addTask(
+        f.dataset.id,
+        $("#tText").value.trim(),
+        $("#tWho").value.trim(),
+      );
+      closeSheet();
+      toast("Задача добавлена", true);
+      render();
+      break;
+    case "exp":
+      DB.addExpense(
+        f.dataset.id,
+        $("#xTitle").value.trim(),
+        $("#xSum").value,
+        "",
+      );
+      closeSheet();
+      toast("Расход записан", true);
+      render();
+      break;
+    case "member":
+      DB.addMember(f.dataset.id, $("#mName").value.trim());
+      closeSheet();
+      toast("Участник добавлен", true);
+      render();
+      break;
+  }
+});
+
+/* ---------- boot ---------- */
+(function boot() {
+  applyTheme();
+  // deep link: #join/CODE
+  const m = location.hash.match(/#join\/([A-Z0-9]{6})/i);
+  if (m) {
+    DB.markOnboarded();
+    const ev = DB.eventByCode(m[1]);
+    const room = DB.roomByCode(m[1]);
+    if (ev) {
+      DB.joinByCode(ev.code);
+      route = { page: "event", id: ev.id, tab: "overview" };
+    } else if (room) {
+      DB.joinRoomByCode(room.code);
+      route = { page: "rooms", id: null, tab: "overview" };
+    }
+    history.replaceState(null, "", location.pathname);
+  }
+  render();
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+})();    case "auth": {
+      const mode = e.submitter?.value || "login";
       const email = $("#authEmail").value.trim();
       const password = $("#authPassword").value;
       const name = $("#authName").value.trim();
