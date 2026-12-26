@@ -114,3 +114,30 @@ input,textarea,select{font-size:16px!important;touch-action:manipulation}
 
 /* Keep the original EventVote logo artwork intact in every header. */
 .brand img,.mobile-brand .brand img{border-radius:0!important;overflow:visible;clip-path:none;object-fit:contain}
+
+/* Launch polish: responsive header, clickable member profiles, notification inbox */
+.topbar-actions{min-width:0;flex-shrink:0}
+.top-create{white-space:nowrap;max-width:100%;flex-shrink:0;padding:10px 13px;font-size:13px}
+.member-profile-link{width:100%;border:0;background:transparent;text-align:left;cursor:pointer;border-radius:10px;padding:11px 8px}
+.member-profile-link:hover{background:#f7f6fc}
+.member-profile-link>span:nth-child(2){min-width:0;flex:1}
+.member-profile-link .member-open{display:flex;align-items:center;gap:6px;color:var(--purple);font-size:11px;font-weight:700;white-space:nowrap}
+.member-open svg{width:14px;height:14px}
+.notification-list{padding:4px 18px}
+.notification-row{display:flex;align-items:flex-start;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left;padding:16px 4px}
+.notification-row:last-child{border-bottom:0}
+.notification-row:hover{background:#faf9ff}
+.notification-dot{width:9px;height:9px;border-radius:50%;background:transparent;flex:none;margin-top:6px}
+.notification-row.unread .notification-dot{background:var(--purple)}
+.notification-copy{display:grid;gap:3px;min-width:0}
+.notification-copy b{font-size:13px}
+.notification-copy small,.notification-copy time{color:var(--muted);font-size:11px}
+.notification-copy time{margin-top:3px}
+@media(max-width:620px){
+ .topbar{gap:7px;min-width:0}
+ .topbar-actions{gap:6px}
+ .top-create{font-size:11px;padding:9px 10px;max-width:calc(100vw - 150px);overflow:hidden;text-overflow:ellipsis}
+ .topbar .icon-btn{width:38px;height:38px;flex:none}
+ .member-profile-link .member-open{font-size:0}
+ .member-profile-link .member-open svg{width:17px;height:17px}
+}
