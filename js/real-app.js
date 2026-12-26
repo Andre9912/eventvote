@@ -11,7 +11,7 @@ const icon = (name) => {
  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||paths.calendar)+'</svg>';
 };
 const root=$("#root");
-let client=null, session=null, profile=null, pendingSignupEmail=null, events=[], current=null, tab="overview", chatChannel=null, busy=false;
+let client=null, session=null, profile=null, pendingSignupEmail=null, events=[], current=null, tab="overview", chatChannel=null, busy=false, eventFilter="active", longPressTimer=null, suppressCardClick=false;
 const toast = msg => {let n=document.createElement("div");n.className="toast";n.textContent=msg;document.body.append(n);setTimeout(()=>n.remove(),3300)};
 const setBusy = v => {busy=v;document.querySelectorAll("button[type=submit]").forEach(b=>b.disabled=v)};
 const initialsAvatar = name => '<span class="avatar">'+esc(initials(name))+'</span>';
@@ -33,25 +33,47 @@ function shell(content,active="home"){
  root.innerHTML='<div class="app"><aside class="sidebar">'+brand()+'<div class="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</div><nav class="nav">'+nav.map(([id,label,ico])=>'<button data-page="'+id+'" class="'+(active===id?"active":"")+'">'+icon(ico)+'<span>'+label+'</span></button>').join("")+'</nav><div class="sidebar-foot">'+initialsAvatar(profile?.display_name||session?.user?.email||"")+'<div class="profile-copy"><strong>'+esc(profile?.display_name||"Пользователь")+'</strong><small>'+esc(session?.user?.email||"")+'</small></div></div></aside><main class="main"><header class="topbar"><div class="mobile-brand"><div class="brand"><img src="assets/logo.png" alt="EventVote"><strong>event<span>vote</span></strong></div></div><div class="topbar-actions"><button class="icon-btn" data-page="notifications" aria-label="Уведомления">'+icon("bell")+'</button><button class="icon-btn" data-action="logout" aria-label="Выйти">'+icon("logout")+'</button></div></header><div class="page">'+content+'</div></main></div>';
 }
 function empty(title,desc,action){return '<div class="empty"><div class="empty-mark" aria-hidden="true"><span>EV</span></div><h3>'+title+'</h3><p>'+desc+'</p>'+(action||"")+'</div>'}
+function manageEvent(eventId){
+ const e=events.find(x=>x.id===eventId);if(!e)return;
+ const m=(e.event_members||[]).find(x=>x.user_id===session.user.id);if(!m)return;
+ current=e;
+ const archived=!!m.archived_at, organizer=m.role==="organizer";
+ let html='<div class="event-manage-title"><b>'+esc(e.title)+'</b><small>'+(organizer?"Ты организатор":"Ты участник")+'</small></div><div class="event-manage-actions">';
+ html+='<button type="button" data-event-action="'+(archived?"restore":"archive")+'"><span>▣</span><span><b>'+(archived?"Вернуть из архива":"В архив")+'</b><small>'+(archived?"Снова показывать среди активных":"Скрыть событие только у себя")+'</small></span></button>';
+ if(organizer)html+='<button type="button" data-event-action="transfer"><span>♙</span><span><b>Передать права</b><small>Назначить другого организатора</small></span></button>';
+ if(!organizer)html+='<button type="button" data-event-action="leave"><span>↗</span><span><b>Покинуть группу</b><small>Выйти из события и его обсуждения</small></span></button>';
+ if(organizer)html+='<button type="button" class="danger" data-event-action="delete"><span>⌫</span><span><b>Удалить группу</b><small>Удалить событие и связанные данные для всех</small></span></button>';
+ html+='</div>';
+ const f=modal("Управление мероприятием",html,"Закрыть");f.querySelector(".modal-actions").innerHTML='<button class="btn btn-outline" type="button" data-close>Готово</button>';f.classList.add("event-manage-modal");
+ f.addEventListener("click",async ev=>{const b=ev.target.closest("[data-event-action]");if(!b)return;const action=b.dataset.eventAction;f.querySelectorAll("[data-event-action]").forEach(x=>x.disabled=true);
+ try{
+  if(action==="archive"||action==="restore"){const {error}=await client.from("event_members").update({archived_at:action==="archive"?new Date().toISOString():null}).eq("event_id",e.id).eq("user_id",session.user.id);if(error)throw error;$("#modal-wrap")?.remove();await loadEvents();toast(action==="archive"?"Событие перемещено в архив":"Событие возвращено");eventsPage();return}
+  if(action==="leave"){const confirm=modal("Покинуть группу?",'<p>Ты потеряешь доступ к чату и голосованиям этого события. Вернуться можно будет по приглашению.</p>',"Покинуть");confirm.querySelector('[type="submit"]').classList.add("btn-danger");confirm.onsubmit=async x=>{x.preventDefault();try{const {error}=await client.from("event_members").update({status:"left"}).eq("event_id",e.id).eq("user_id",session.user.id);if(error)throw error;$("#modal-wrap")?.remove();current=null;await loadEvents();eventsPage();toast("Ты покинул группу")}catch(err){toast(errorText(err))}};return}
+  if(action==="transfer"){const {data,error}=await client.from("event_members").select("user_id,role,status,profiles(display_name)").eq("event_id",e.id).eq("status","joined");if(error)throw error;const list=data.filter(x=>x.role==="member");if(!list.length){toast("В группе пока нет других участников");return}const body='<p>Выбери нового организатора:</p>'+list.map(x=>'<label class="transfer-choice"><input type="radio" name="new_organizer" value="'+x.user_id+'" required><span>'+esc(x.profiles?.display_name||"Участник")+'</span></label>').join("");const fm=modal("Передать права",body,"Передать");fm.onsubmit=async x=>{x.preventDefault();const id=new FormData(fm).get("new_organizer");if(!id)return;try{const {error}=await client.rpc("transfer_event_organizer",{p_event_id:e.id,p_new_organizer_id:id});if(error)throw error;$("#modal-wrap")?.remove();toast("Права переданы");await loadEvents();eventsPage()}catch(err){toast(errorText(err))}};return}
+  if(action==="delete"){const confirm=modal("Удалить группу навсегда?",'<p>Будут удалены событие, участники, переписка, опросы и связанные данные. Восстановить их не получится.</p><p><b>'+esc(e.title)+'</b></p>',"Удалить навсегда");confirm.querySelector('[type="submit"]').classList.add("btn-danger");confirm.onsubmit=async x=>{x.preventDefault();try{const {error}=await client.from("events").delete().eq("id",e.id);if(error)throw error;$("#modal-wrap")?.remove();current=null;await loadEvents();eventsPage();toast("Группа удалена")}catch(err){toast(errorText(err))}};return}
+ }catch(err){toast(errorText(err));f.querySelectorAll("[data-event-action]").forEach(x=>x.disabled=false)}
+ });
+}
 function eventCard(e){
  const p=e.event_plans?.[0]||e.event_plans||{};
  const dt=p.event_date?new Date(p.event_date+"T12:00:00"):null;
  const day=dt?new Intl.DateTimeFormat("ru-RU",{day:"2-digit"}).format(dt):"—";
  const month=dt?new Intl.DateTimeFormat("ru-RU",{month:"short"}).format(dt).replace(".","").toUpperCase():"ДАТА";
  const status=e.status==="confirmed"?"План утверждён":e.status==="completed"?"Завершено":"Планирование";
- return '<button class="event-card" data-open="'+e.id+'"><div class="event-card-top"><div class="date-chip"><b>'+day+'</b><small>'+month+'</small></div><span class="status '+(e.status==="confirmed"?"done":"open")+'">'+status+'</span></div><h3>'+esc(e.title)+'</h3><p>'+(p.start_time?esc(p.start_time.slice(0,5))+" · ":"")+(p.place_name?esc(p.place_name):"Место уточняется")+'</p><div class="event-card-foot"><span>'+esc(e.category||"Событие")+'</span><span>Открыть '+icon("arrow")+'</span></div></button>';
+ return '<article class="event-card" data-event-card="'+e.id+'"><div class="event-card-top"><div class="date-chip"><b>'+day+'</b><small>'+month+'</small></div><span class="status '+(e.status==="confirmed"?"done":"open")+'">'+status+'</span><button class="event-more" type="button" data-manage-event="'+e.id+'" aria-label="Управление мероприятием">⋯</button></div><button class="event-card-open" type="button" data-open="'+e.id+'"><h3>'+esc(e.title)+'</h3><p>'+(p.start_time?esc(p.start_time.slice(0,5))+" · ":"")+(p.place_name?esc(p.place_name):"Место уточняется")+'</p><div class="event-card-foot"><span>'+esc(e.category||"Событие")+'</span><span>Открыть '+icon("arrow")+'</span></div></button></article>';
 }
 function dashboard(){
- const upcoming=events.filter(e=>e.status!=="completed"&&e.status!=="cancelled");
+ const upcoming=events.filter(e=>e.status!=="completed"&&e.status!=="cancelled"&&!(e.event_members||[]).find(m=>m.user_id===session.user.id)?.archived_at);
  const content='<div class="home-brand-lockup"><img src="assets/logo.png" alt="Логотип EventVote"><span>EventVote</span></div><div class="eyebrow">ТВОЁ ПРОСТРАНСТВО</div><div class="page-head"><div><h1>Мои события</h1><p>Всё, о чём вы договорились вместе.</p></div><button class="btn btn-primary" data-action="create">Создать событие</button></div><div class="stats"><div class="stat"><span>АКТИВНЫЕ СОБЫТИЯ</span><strong>'+upcoming.length+'</strong><small>В работе сейчас</small></div><div class="stat"><span>ЗАВЕРШЁННЫЕ</span><strong>'+events.filter(e=>e.status==="completed").length+'</strong><small>Уже состоялись</small></div><div class="stat"><span>ВСЕГО СОБЫТИЙ</span><strong>'+events.length+'</strong><small>В твоём аккаунте</small></div></div><div class="section-head"><div><h2>Ближайшие события</h2><p>Открой событие, чтобы продолжить обсуждение.</p></div><button class="text-btn" data-page="events">Все события →</button></div>'+(upcoming.length?'<div class="event-grid">'+upcoming.map(eventCard).join("")+'</div>':empty("Пока нет событий","Создай первое событие и пригласи участников по ссылке.",'<button class="btn btn-primary" data-action="create">Создать событие</button>'));
  shell(content,"home");
 }
 function eventsPage(){
- const content='<div class="eyebrow">ТВОИ ПЛАНЫ</div><div class="page-head"><div><h1>Мероприятия</h1><p>'+events.length+' событий в твоём пространстве</p></div><button class="btn btn-primary" data-action="create">Создать событие</button></div>'+(events.length?'<div class="event-grid">'+events.map(eventCard).join("")+'</div>':empty("Здесь пока пусто","Создай событие или открой приглашение, чтобы присоединиться.",'<button class="btn btn-primary" data-action="create">Создать событие</button>'));
+ const visible=events.filter(e=>{const m=(e.event_members||[]).find(x=>x.user_id===session.user.id);return eventFilter==="archive"?!!m?.archived_at:!m?.archived_at});
+ const content='<div class="eyebrow">ТВОИ ПЛАНЫ</div><div class="page-head"><div><h1>Мероприятия</h1><p>'+visible.length+' событий</p></div><button class="btn btn-primary" data-action="create">Создать событие</button></div><div class="event-filter"><button class="'+(eventFilter==="active"?"active":"")+'" data-event-filter="active">Активные</button><button class="'+(eventFilter==="archive"?"active":"")+'" data-event-filter="archive">Архив</button></div>'+(visible.length?'<div class="event-grid">'+visible.map(eventCard).join("")+'</div>':empty(eventFilter==="archive"?"Архив пуст":"Здесь пока пусто",eventFilter==="archive"?"Сюда можно убрать события, которые больше не нужны на главном экране.":"Создай событие или открой приглашение, чтобы присоединиться.",eventFilter==="active"?'<button class="btn btn-primary" data-action="create">Создать событие</button>':""));
  shell(content,"events");
 }
 async function loadEvents(){
- const {data,error}=await client.from("events").select("id,title,description,category,status,created_at,event_members!inner(user_id,status),event_plans(event_date,start_time,place_name)").eq("event_members.user_id",session.user.id).eq("event_members.status","joined").order("created_at",{ascending:false});
+ const {data,error}=await client.from("events").select("id,title,description,category,status,created_at,event_members!inner(user_id,status,role,archived_at),event_plans(event_date,start_time,place_name)").eq("event_members.user_id",session.user.id).eq("event_members.status","joined").order("created_at",{ascending:false});
  if(error)throw error;events=data||[];
 }
 async function loadProfile(){
@@ -193,13 +215,19 @@ async function boot(){
  }catch(e){root.innerHTML='<div class="loading"><div><h2>Не удалось открыть EventVote</h2><p>'+esc(errorText(e))+'</p><button class="btn btn-primary" onclick="location.reload()">Повторить</button></div></div>'}
 }
 async function startApp(){try{loading();await Promise.all([loadProfile(),loadEvents()]);await routeInviteOrHome()}catch(e){toast(errorText(e));authView()}}
+root.addEventListener("pointerdown",ev=>{const card=ev.target.closest("[data-event-card]");if(!card||ev.target.closest("button"))return;clearTimeout(longPressTimer);longPressTimer=setTimeout(()=>{suppressCardClick=true;manageEvent(card.dataset.eventCard)},550)});
+root.addEventListener("pointerup",()=>clearTimeout(longPressTimer));
+root.addEventListener("pointerleave",()=>clearTimeout(longPressTimer));
+root.addEventListener("pointercancel",()=>clearTimeout(longPressTimer));
 root.addEventListener("click",async ev=>{
  const b=ev.target.closest("button");if(!b)return;
  if(b.dataset.auth){authView(b.dataset.auth,pendingSignupEmail||"");return}
  if(b.hasAttribute("data-toggle-password")){const input=$("#auth-password");if(input){const show=input.type==="password";input.type=show?"text":"password";b.innerHTML=eyeIcon(show);b.setAttribute("aria-label",show?"Скрыть пароль":"Показать пароль");b.setAttribute("aria-pressed",String(show))}return}
  if(b.dataset.resend==="signup"){const email=pendingSignupEmail||$("#auth-form [name=email]")?.value;if(email){try{const {error}=await client.auth.resend({type:"signup",email});if(error)throw error;toast("Новый код отправлен.")}catch(e){toast(errorText(e))}}return}
- if(b.dataset.page){if(b.dataset.page==="home")dashboard();else if(b.dataset.page==="events")eventsPage();else if(b.dataset.page==="profile")profilePage();else if(b.dataset.page==="notifications")notificationsPage();else invitesPage();return}
- if(b.dataset.open){await openEvent(b.dataset.open);return}
+ if(b.dataset.page){if(b.dataset.page==="home")dashboard();else if(b.dataset.page==="events"){eventFilter="active";eventsPage()}else if(b.dataset.page==="profile")profilePage();else if(b.dataset.page==="notifications")notificationsPage();else invitesPage();return}
+ if(b.dataset.eventFilter){eventFilter=b.dataset.eventFilter;eventsPage();return}
+ if(b.dataset.manageEvent){manageEvent(b.dataset.manageEvent);return}
+ if(b.dataset.open){if(suppressCardClick){suppressCardClick=false;return}await openEvent(b.dataset.open);return}
  if(b.dataset.tab){tab=b.dataset.tab;await renderEvent();return}
  if(b.dataset.poll){tab="polls";await renderEvent();return}
  if(b.dataset.action==="create"){createModal();return}
