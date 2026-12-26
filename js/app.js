@@ -847,47 +847,21 @@ function sheetLogin() {
   const me = DB.state.me || {};
   sheet(`<div class="auth-modal">
     <div class="auth-modal-icon">${icon("user", 22)}</div>
-    <div class="auth-modal-head"><h2>${me.name ? "Профиль EventVote" : "Создать профиль"}</h2><p class="sub">Никнейм нужен, чтобы участники всегда понимали, кто есть кто. Два одинаковых никнейма невозможны.</p></div>
-    <form data-form="login">
-      <div class="fld"><span>Как вас называть</span><input id="lName" maxlength="40" placeholder="Андре" value="${esc(me.name || "")}" required autocomplete="name"></div>
-      <div class="fld"><span>Уникальный никнейм</span><div class="username-input"><b>@</b><input id="lUser" maxlength="24" placeholder="andre" value="${esc(me.username || "")}" required autocomplete="username" spellcheck="false"></div><small id="usernameHint" class="field-hint">3–24 символа: латиница, цифры, _ или -</small></div>
-      <button class="btn btn-primary btn-block" id="loginSubmit">Продолжить в EventVote</button>
+    <div class="auth-modal-head"><h2>Вход в EventVote</h2><p class="sub">Войдите в аккаунт или создайте новый. Для регистрации подойдёт любой действующий email.</p></div>
+    <form data-form="auth">
+      <div class="fld"><span>Имя</span><input id="authName" maxlength="40" placeholder="Как вас называть" value="${esc(me.name || "")}" autocomplete="name"></div>
+      <div class="fld"><span>Email</span><input id="authEmail" type="email" placeholder="name@example.com" required autocomplete="email"></div>
+      <div class="fld"><span>Пароль</span><input id="authPassword" type="password" minlength="8" placeholder="Не менее 8 символов" required autocomplete="current-password"></div>
+      <div class="fld"><span>Никнейм (для регистрации)</span><div class="username-input"><b>@</b><input id="authUsername" maxlength="24" placeholder="andre" value="${esc(me.username || "")}" autocomplete="username" spellcheck="false"></div><small class="field-hint">3–24 символа: латиница, цифры, _ или -</small></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn btn-primary" type="submit" name="authMode" value="login">Войти</button>
+        <button class="btn btn-outline" type="submit" name="authMode" value="register">Создать аккаунт</button>
+      </div>
+      <p class="small muted" id="authHint" aria-live="polite" style="margin-top:12px">Если регистрация требует подтверждения email, сначала проверьте почту.</p>
     </form>
   </div>`);
-  const input = $("#lUser"),
-    hint = $("#usernameHint"),
-    btn = $("#loginSubmit");
-  const check = () => {
-    const u = input.value.trim().replace(/^@+/, "").toLowerCase();
-    const valid = /^[a-z0-9_-]{3,24}$/.test(u);
-    const available = valid && DB.usernameAvailable(u);
-    hint.textContent = !valid
-      ? "3–24 символа: латиница, цифры, _ или -"
-      : available
-        ? "никнейм свободен"
-        : "этот никнейм уже используется на этом устройстве";
-    hint.className = "field-hint " + (available ? "good" : "bad");
-    btn.disabled = !available || !$("#lName").value.trim();
-  };
-  input.addEventListener("input", check);
-  $("#lName").addEventListener("input", check);
-  check();
 }
-
-function sheetInvite(e) {
-  const link =
-    (location.protocol === "file:"
-      ? "eventvote.app"
-      : location.origin + location.pathname) +
-    "#join/" +
-    e.code;
-  sheet(`<h2>Пригласить в «${esc(e.name)}»</h2><p class="sub">Код, QR или ссылка — как удобнее</p>
-    <div style="text-align:center"><p class="kbd-code" style="font-size:22px;display:inline-block">${esc(e.code)}</p></div>
-    <div class="qr-wrap">${qr(link)}</div>
-    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-      <button class="btn btn-outline btn-sm" data-act="copy" data-copy="${esc(e.code)}">Копировать код</button>
-      <button class="btn btn-primary btn-sm" data-act="copy" data-copy="${esc(link)}">${icon("link", 14)} Копировать ссылку</button>
-    </div>`);
+);
 }
 function sheetAddQ(e) {
   sheet(`<h2>Новый вопрос</h2><p class="sub">Участники увидят его сразу</p>
@@ -1291,21 +1265,50 @@ document.addEventListener("submit", (e) => {
       }
       break;
     }
-    case "login": {
-      const name = $("#lName").value.trim(),
-        username = $("#lUser").value.trim().replace(/^@+/, "").toLowerCase();
-      if (!name || !/^[a-z0-9_-]{3,24}$/.test(username)) {
-        toast("Проверьте имя и никнейм");
+    case "auth": {
+      const submitter = e.submitter;
+      const mode = submitter?.value || "login";
+      const email = $("#authEmail").value.trim();
+      const password = $("#authPassword").value;
+      const name = $("#authName").value.trim();
+      const username = $("#authUsername").value.trim().replace(/^@+/, "").toLowerCase();
+      const hint = $("#authHint");
+      if (mode === "register" && (!name || !/^[a-z0-9_-]{3,24}$/.test(username))) {
+        toast("Для регистрации укажите имя и никнейм");
         break;
       }
-      if (!DB.usernameAvailable(username)) {
-        toast("Этот никнейм уже используется на этом устройстве");
+      if (mode === "register" && password.length < 8) {
+        toast("Пароль должен содержать не менее 8 символов");
         break;
       }
-      DB.createProfile(name, username);
-      closeSheet();
-      toast("Профиль готов, " + name + "!", true);
-      go("home");
+      if (hint) hint.textContent = mode === "register" ? "Создаём аккаунт…" : "Выполняем вход…";
+      const buttons = f.querySelectorAll('button[type="submit"]');
+      buttons.forEach(b => b.disabled = true);
+      try {
+        if (!window.EV_AUTH) throw new Error("Сервис авторизации не загрузился");
+        if (mode === "register") {
+          const result = await window.EV_AUTH.register(email, password, name);
+          if (!result.session) {
+            closeSheet();
+            toast("Аккаунт создан. Подтвердите email, затем войдите.", true);
+            return;
+          }
+        } else {
+          await window.EV_AUTH.login(email, password);
+        }
+        const profile = await window.EV_AUTH.profile();
+        const user = await window.EV_AUTH.session();
+        const displayName = profile?.display_name || user?.user?.user_metadata?.display_name || name || email.split("@")[0];
+        DB.setMe({ id: user.user.id, name: displayName, username: profile?.username || username || displayName.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24) || "user" });
+        closeSheet();
+        toast(mode === "register" ? "Аккаунт EventVote создан" : "Вы вошли в EventVote", true);
+        go("home");
+      } catch (error) {
+        if (hint) hint.textContent = error?.message || "Не удалось выполнить запрос";
+        toast(error?.message || "Ошибка авторизации");
+      } finally {
+        buttons.forEach(b => b.disabled = false);
+      }
       break;
     }
     case "room": {
