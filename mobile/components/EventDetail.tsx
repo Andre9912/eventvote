@@ -19,7 +19,13 @@ export default function EventDetail({ event, userId, onBack }: Props) {
   const [pollTitle, setPollTitle] = useState('');
   const [pollOptions, setPollOptions] = useState('');
   const [busy, setBusy] = useState(false);
-  const plan = Array.isArray(event.event_plans) ? event.event_plans[0] : event.event_plans;
+  const initialPlan = Array.isArray(event.event_plans) ? event.event_plans[0] : event.event_plans;
+  const [planDate, setPlanDate] = useState(initialPlan?.event_date || '');
+  const [planTime, setPlanTime] = useState(initialPlan?.start_time?.slice(0,5) || '');
+  const [planPlace, setPlanPlace] = useState(initialPlan?.place_name || '');
+  const [planAddress, setPlanAddress] = useState(initialPlan?.place_address || '');
+  const [planBudget, setPlanBudget] = useState(initialPlan?.budget_per_person == null ? '' : String(initialPlan.budget_per_person));
+  const [editingPlan, setEditingPlan] = useState(false);
 
   async function load() {
     setBusy(true);
@@ -35,6 +41,21 @@ export default function EventDetail({ event, userId, onBack }: Props) {
     finally { setBusy(false); }
   }
   useEffect(() => { void load(); }, [event.id]);
+  useEffect(() => {
+    if (tab !== 'chat') return;
+    const channel = supabase.channel('mobile-chat-' + event.id).on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: 'event_id=eq.' + event.id }, () => { void load(); }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [tab, event.id]);
+
+  async function savePlan() {
+    const budget = planBudget.trim() ? Number(planBudget) : null;
+    if (budget !== null && (!Number.isFinite(budget) || budget < 0)) { Alert.alert('Проверь бюджет', 'Укажи неотрицательное число.'); return; }
+    setBusy(true);
+    const { error } = await supabase.from('event_plans').upsert({ event_id: event.id, event_date: planDate || null, start_time: planTime || null, place_name: planPlace.trim() || null, place_address: planAddress.trim() || null, budget_per_person: budget });
+    setBusy(false);
+    if (error) { Alert.alert('Не удалось сохранить план', error.message); return; }
+    setEditingPlan(false); Alert.alert('Сохранено', 'План события обновлён.'); await load();
+  }
 
   async function sendMessage() {
     const text = message.trim(); if (!text) return;
@@ -68,10 +89,10 @@ export default function EventDetail({ event, userId, onBack }: Props) {
   return <SafeAreaView style={s.safe}>
     <View style={s.header}><Pressable onPress={onBack}><Text style={s.back}>‹  События</Text></Pressable><Text style={s.brand}>event<Text style={{ color: purple }}>vote</Text></Text></View>
     <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
-      <View style={s.hero}><Text style={s.eyebrow}>СОБЫТИЕ</Text><Text style={s.title}>{event.title}</Text><Text style={s.desc}>{event.description || 'Обсуждайте детали и решайте вместе.'}</Text><Text style={s.meta}>{plan?.event_date || 'Дата не выбрана'}{plan?.start_time ? ' · ' + plan.start_time.slice(0,5) : ''}</Text></View>
+      <View style={s.hero}><Text style={s.eyebrow}>СОБЫТИЕ</Text><Text style={s.title}>{event.title}</Text><Text style={s.desc}>{event.description || 'Обсуждайте детали и решайте вместе.'}</Text><Text style={s.meta}>{planDate || 'Дата не выбрана'}{planTime ? ' · ' + planTime : ''}</Text></View>
       <View style={s.tabs}>{(['overview','chat','polls','members'] as Tab[]).map(t => <Pressable key={t} onPress={() => setTab(t)} style={[s.tab, tab === t && s.tabActive]}><Text style={[s.tabText, tab === t && s.tabTextActive]}>{t==='overview'?'Обзор':t==='chat'?'Чат':t==='polls'?'Голосования':'Участники'}</Text></Pressable>)}</View>
       {busy && <ActivityIndicator color={purple} />}
-      {tab === 'overview' && <View style={card}><Text style={s.cardTitle}>План встречи</Text><Text style={s.info}>📅  {plan?.event_date || 'Дата уточняется'}</Text><Text style={s.info}>🕒  {plan?.start_time?.slice(0,5) || 'Время уточняется'}</Text><Text style={s.info}>📍  {plan?.place_name || 'Место не выбрано'}</Text><Text style={s.info}>💳  {plan?.budget_per_person != null ? plan.budget_per_person + ' ₽ на человека' : 'Бюджет не определён'}</Text><Text style={s.small}>Изменять план можно в веб-версии. Мобильное редактирование добавим следующим этапом.</Text></View>}
+      {tab === 'overview' && <View style={card}><Text style={s.cardTitle}>План встречи</Text>{editingPlan ? <><TextInput value={planDate} onChangeText={setPlanDate} placeholder="Дата · ГГГГ-ММ-ДД" style={s.input}/><TextInput value={planTime} onChangeText={setPlanTime} placeholder="Время · ЧЧ:ММ" style={s.input}/><TextInput value={planPlace} onChangeText={setPlanPlace} placeholder="Место встречи" style={s.input}/><TextInput value={planAddress} onChangeText={setPlanAddress} placeholder="Адрес" style={s.input}/><TextInput value={planBudget} onChangeText={setPlanBudget} keyboardType="decimal-pad" placeholder="Бюджет на человека, ₽" style={s.input}/><Pressable style={s.button} onPress={()=>void savePlan()}><Text style={s.buttonText}>{busy?'Сохраняем…':'Сохранить план'}</Text></Pressable><Pressable onPress={()=>setEditingPlan(false)}><Text style={s.back}>Отмена</Text></Pressable></> : <><Text style={s.info}>📅  {planDate || 'Дата уточняется'}</Text><Text style={s.info}>🕒  {planTime || 'Время уточняется'}</Text><Text style={s.info}>📍  {planPlace || 'Место не выбрано'}</Text><Text style={s.info}>💳  {planBudget ? planBudget + ' ₽ на человека' : 'Бюджет не определён'}</Text><Pressable style={s.button} onPress={()=>setEditingPlan(true)}><Text style={s.buttonText}>Изменить план</Text></Pressable></>}</View>}
       {tab === 'chat' && <View style={card}><Text style={s.cardTitle}>Обсуждение</Text>{messages.length===0?<Text style={s.small}>Пока нет сообщений. Начни обсуждение.</Text>:messages.map(m=><View key={m.id} style={s.message}><Text style={s.messageName}>{m.sender_id===userId?'Ты':m.profiles?.display_name||'Участник'}</Text><Text style={s.info}>{m.content}</Text><Text style={s.small}>{new Date(m.created_at).toLocaleString('ru-RU')}</Text></View>)}<TextInput value={message} onChangeText={setMessage} placeholder="Написать сообщение…" multiline style={s.input}/><Pressable style={s.button} onPress={()=>void sendMessage()}><Text style={s.buttonText}>Отправить</Text></Pressable></View>}
       {tab === 'polls' && <><View style={card}><Text style={s.cardTitle}>Создать голосование</Text><TextInput value={pollTitle} onChangeText={setPollTitle} placeholder="Что нужно решить?" style={s.input}/><TextInput value={pollOptions} onChangeText={setPollOptions} placeholder={'Варианты, каждый с новой строки\nПятница\nСуббота'} multiline style={[s.input,{height:100,textAlignVertical:'top'}]}/><Pressable style={s.button} onPress={()=>void createPoll()}><Text style={s.buttonText}>Создать опрос</Text></Pressable></View>{polls.map(p=><View key={p.id} style={card}><Text style={s.cardTitle}>{p.title}</Text><Text style={s.small}>{p.status==='open'?'Открыто':'Завершено'}</Text>{(p.poll_options||[]).map((o:any)=><Pressable key={o.id} onPress={()=>void vote(p.id,o.id,p.multiple_choice)} style={s.option}><Text style={s.info}>{o.label}</Text><Text style={s.small}>{p.poll_votes?.filter((v:any)=>v.option_id===o.id).length||0} голосов {p.poll_votes?.some((v:any)=>v.user_id===userId&&v.option_id===o.id)?' · Твой выбор':''}</Text></Pressable>)}</View>)}</>}
       {tab === 'members' && <View style={card}><Text style={s.cardTitle}>Участники · {members.length}</Text>{members.map(m=><View key={m.user_id} style={s.member}><Text style={s.info}>{m.profiles?.display_name||'Участник'}</Text><Text style={s.small}>{m.role==='organizer'?'Организатор':'Участник'}</Text></View>)}</View>}
