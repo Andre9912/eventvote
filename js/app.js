@@ -86,6 +86,7 @@ function qr(text) {
 
 /* ---------- router state ---------- */
 let route = { page: "landing", id: null, tab: "overview" };
+window.EV_SUPABASE_USER = null;
 let wiz = null; // wizard draft
 
 function go(page, id, tab) {
@@ -652,7 +653,7 @@ function votePanel(e, q) {
 function viewProfile() {
   const me = DB.myName();
   const mine = DB.events().filter((e) => e.owner === me);
-  const authUser = window.EV_AUTH_USER || null;
+  const authUser = window.EV_SUPABASE_USER || null;
   return shell(`
     <div class="greet"><h1>Профиль</h1></div>
     <div class="card card-p" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
@@ -913,6 +914,7 @@ document.addEventListener("click", (e) => {
         async () => {
           try {
             if (window.EV_AUTH) await window.EV_AUTH.logout();
+            window.EV_SUPABASE_USER = null;
             DB.setMe(null);
             DB.state.onboarded = false;
             DB.persist();
@@ -1493,6 +1495,7 @@ document.addEventListener("submit", (e) => {
     try {
       const session = await window.EV_AUTH?.session();
       if (session?.user) {
+        window.EV_SUPABASE_USER = session.user;
         const profile = await window.EV_AUTH.profile();
         const displayName = profile?.display_name || session.user.user_metadata?.display_name || session.user.email?.split("@")[0] || "Пользователь";
         DB.setMe({
