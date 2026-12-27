@@ -64,7 +64,7 @@ assert.doesNotMatch(app, /location\.hash\.startsWith\("#access_token="/);
 assert.match(app, /d\.get\("confirm_password"\)/);
 
 // The PR's own branch must run the same checks on pushes.
-assert.match(workflow, /fix\/dashboard-event-visibility-redesign/);
+assert.match(workflow, /feat\/realtime-auth-invites/);
 
 // Invitation redemption must be safe to repeat and must restore archived members.
 assert.match(app, /rpc\(["']accept_event_invitation["']/);
