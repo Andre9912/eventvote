@@ -1,7 +1,7 @@
 name: EventVote web checks
 on:
   pull_request:
-    branches: [fix/launch-readiness, feat/realtime-auth-invites]
+    branches: [fix/launch-readiness, feat/realtime-auth-invites, fix/dashboard-event-visibility-redesign]
   push:
     branches: [fix/launch-readiness, feat/realtime-auth-invites, fix/dashboard-event-visibility-redesign]
 jobs:
