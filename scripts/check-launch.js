@@ -42,7 +42,9 @@ assert.ok(
   boot.indexOf("await window.EV_SUPABASE_READY") < boot.indexOf("if(recoveryMode)"),
   "Supabase must initialize before the recovery route is rendered"
 );
-assert.match(app, /resetPasswordForEmail\(email,\{redirectTo:location\.origin\+location\.pathname\+"\?recovery=1"\}\)/);
+assert.match(app, /resetPasswordForEmail\(email,\{redirectTo:location\.origin\+location\.pathname\}\)/);
+assert.match(app, /recoveryMode=new URLSearchParams\(location\.search\)\.has\("recovery"\)\|\|location\.hash\.includes\("type=recovery"\)/);
+assert.doesNotMatch(app, /location\.hash\.startsWith\("#access_token="/);
 assert.match(app, /d\.get\("confirm_password"\)/);
 
 // The PR's own branch must run the same checks on pushes.
