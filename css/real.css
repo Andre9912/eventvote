@@ -666,3 +666,6 @@ html[data-theme="dark"] .sidebar{box-shadow:8px 0 34px rgba(0,0,0,.18)}
 }
 html[data-theme="dark"] .event-more{background:#302744;border-color:#493b65;color:#c4b1ff}
 html[data-theme="dark"] .nav-mark{color:currentColor}
+
+html[data-theme="dark"] .sidebar>.brand img,
+html[data-theme="dark"] .mobile-brand .brand img{filter:brightness(0) invert(1)}
