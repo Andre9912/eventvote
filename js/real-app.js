@@ -61,7 +61,7 @@ function eventCard(e){
  const day=dt?new Intl.DateTimeFormat("ru-RU",{day:"2-digit"}).format(dt):"—";
  const month=dt?new Intl.DateTimeFormat("ru-RU",{month:"short"}).format(dt).replace(".","").toUpperCase():"ДАТА";
  const status=e.status==="confirmed"?"План утверждён":e.status==="completed"?"Завершено":"Планирование";
- return '<article class="event-card" data-event-card="'+e.id+'"><div class="event-card-top"><div class="date-chip"><b>'+day+'</b><small>'+month+'</small></div><span class="status '+(e.status==="confirmed"?"done":"open")+'">'+status+'</span><button class="event-more" type="button" data-manage-event="'+e.id+'" aria-label="Управление мероприятием">⋯</button></div><button class="event-card-open" type="button" data-open="'+e.id+'"><h3>'+esc(e.title)+'</h3><p>'+(p.start_time?esc(p.start_time.slice(0,5))+" · ":"")+(p.place_name?esc(p.place_name):"Место уточняется")+'</p><div class="event-card-foot"><span>'+esc(e.category||"Событие")+'</span><span>Открыть '+icon("arrow")+'</span></div></button></article>';
+ return '<article class="event-card" data-event-card="'+e.id+'" tabindex="0" aria-label="Открыть событие: '+esc(e.title)+'"><div class="event-card-top"><div class="date-chip"><b>'+day+'</b><small>'+month+'</small></div><span class="status '+(e.status==="confirmed"?"done":"open")+'">'+status+'</span><button class="event-more" type="button" data-manage-event="'+e.id+'" aria-label="Управление мероприятием">⋯</button></div><button class="event-card-open" type="button" data-open="'+e.id+'"><h3>'+esc(e.title)+'</h3><p>'+(p.start_time?esc(p.start_time.slice(0,5))+" · ":"")+(p.place_name?esc(p.place_name):"Место уточняется")+'</p><div class="event-card-foot"><span>'+esc(e.category||"Событие")+'</span><span>Открыть '+icon("arrow")+'</span></div></button></article>';
 }
 function dashboard(){
  const upcoming=events.filter(e=>e.status!=="completed"&&e.status!=="cancelled"&&!(e.event_members||[]).find(m=>m.user_id===session.user.id)?.archived_at);
@@ -243,7 +243,17 @@ root.addEventListener("pointerdown",ev=>{const card=ev.target.closest("[data-eve
 root.addEventListener("pointerup",()=>clearTimeout(longPressTimer));
 root.addEventListener("pointerleave",()=>clearTimeout(longPressTimer));
 root.addEventListener("pointercancel",()=>clearTimeout(longPressTimer));
+root.addEventListener("keydown",async ev=>{
+ if((ev.key==="Enter"||ev.key===" ")&&ev.target.matches("[data-event-card]")){
+  ev.preventDefault();await openEvent(ev.target.dataset.eventCard);
+ }
+});
 root.addEventListener("click",async ev=>{
+ const card=ev.target.closest("[data-event-card]");
+ if(card&&!ev.target.closest("button,a,input,select,textarea,[data-manage-event]")){
+  if(suppressCardClick){suppressCardClick=false;return}
+  await openEvent(card.dataset.eventCard);return;
+ }
  const b=ev.target.closest("button");if(!b)return;
  if(b.dataset.reactMenu){const picker=$("#reaction-picker-"+b.dataset.reactMenu);if(picker)picker.hidden=!picker.hidden;return}
  if(b.dataset.reactionMessage){try{const messageId=b.dataset.reactionMessage,emoji=b.dataset.reactionEmoji;const {data:existing,error:readError}=await client.from("message_reactions").select("message_id").eq("message_id",messageId).eq("user_id",session.user.id).eq("reaction",emoji).maybeSingle();if(readError)throw readError;const result=existing?await client.from("message_reactions").delete().eq("message_id",messageId).eq("user_id",session.user.id).eq("reaction",emoji):await client.from("message_reactions").insert({message_id:messageId,user_id:session.user.id,reaction:emoji});if(result.error)throw result.error;await renderEvent()}catch(e){toast(errorText(e))}return}
