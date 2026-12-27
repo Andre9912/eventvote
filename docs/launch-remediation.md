@@ -43,6 +43,10 @@ The connected project reported email auto-confirm enabled during the audit. The 
 - No production domain has been provided or connected. Keep preview separate.
 - Invitation and permissions tests still need two real test accounts. Do not claim these have passed based on syntax checks.
 
+## Recent UX fix
+
+- Event cards open when tapping any non-control area, not only the title/button. Cards are keyboard-focusable and open with Enter/Space; the dedicated management button keeps its separate action.
+
 ## Verification checklist
 
 - [x] Preview deployment returns HTTP 200.
