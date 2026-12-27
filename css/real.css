@@ -296,3 +296,37 @@ input,textarea,select{font-size:16px!important;touch-action:manipulation}
  .auth-form-brand h1{font-size:21px}
  .auth-panel{padding:32px 25px;min-height:100vh}
 }
+
+
+/* Dark theme overrides */
+html[data-theme="dark"]{
+ color-scheme:dark;
+ --bg:#11111a;--surface:#191925;--surface-2:#222232;--ink:#f2f1fb;--muted:#a5a4ba;--line:#343347;
+ --purple-soft:#302a55;--shadow:0 12px 36px rgba(0,0,0,.24);
+}
+html[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+html[data-theme="dark"] .sidebar,
+html[data-theme="dark"] .icon-btn,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .modal,
+html[data-theme="dark"] .modal-backdrop .modal{background:var(--surface);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .nav button:hover,
+html[data-theme="dark"] .nav button.active{background:var(--surface-2);color:var(--ink)}
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select{background:#12121c;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .page{color:var(--ink)}
+html[data-theme="dark"] .event-card,
+html[data-theme="dark"] .poll,
+html[data-theme="dark"] .notification-row{background:var(--surface);border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] .muted,
+html[data-theme="dark"] .tiny,
+html[data-theme="dark"] small{color:var(--muted)}
+html[data-theme="dark"] .auth-panel{background:var(--surface);color:var(--ink)}
+html[data-theme="dark"] .auth-box p{color:var(--muted)}
+
+/* Accessible full-card event navigation */
+.event-card[tabindex="0"]:focus-visible{outline:3px solid #8b7cf6;outline-offset:3px}
+.event-card:not(:has(.event-more:hover)):active{transform:scale(.995)}

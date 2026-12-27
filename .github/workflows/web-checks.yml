@@ -1,0 +1,36 @@
+name: EventVote web checks
+on:
+  pull_request:
+    branches: [fix/launch-readiness]
+  push:
+    branches: [fix/launch-readiness, feat/realtime-auth-invites]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: |
+          node --check js/real-app.js
+          node --check js/supabase-client.js
+          node --check sw.js
+      - name: Check launch metadata and critical flows
+        run: |
+          grep -q 'name="robots" content="index,follow"' index.html
+          grep -q 'apple-touch-icon' index.html
+          grep -q 'resetPasswordForEmail' js/real-app.js
+          grep -q 'accept_event_invitation' js/real-app.js
+          grep -q 'verifyOtp' js/real-app.js
+          grep -Fq 'pattern="[0-9]{6}"' js/real-app.js
+          test -f supabase/migrations/0005_enable_app_realtime.sql
+          grep -Fq '{{ .Token }}' docs/email-otp-setup.md
+          grep -q 'subscribeAppSync' js/real-app.js
+          grep -q 'scheduleAppRefresh' js/real-app.js
+          grep -q 'get_poll_results' js/real-app.js
+          grep -q 'close_event_poll' js/real-app.js
+          grep -q 'set_event_status' js/real-app.js
+          grep -q 'data-event-card' js/real-app.js
+          grep -Fq 'root.addEventListener("keydown"' js/real-app.js
