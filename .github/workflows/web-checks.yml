@@ -23,6 +23,9 @@ jobs:
           grep -q 'apple-touch-icon' index.html
           grep -q 'resetPasswordForEmail' js/real-app.js
           grep -q 'accept_event_invitation' js/real-app.js
+          grep -q 'verifyOtp' js/real-app.js
+          grep -q 'pattern="\[0-9\]{6}"' js/real-app.js
+          grep -q '0005_enable_app_realtime' docs/launch-remediation.md
           grep -q 'subscribeAppSync' js/real-app.js
           grep -q 'scheduleAppRefresh' js/real-app.js
           grep -q 'get_poll_results' js/real-app.js
