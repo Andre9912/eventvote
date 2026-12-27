@@ -10,6 +10,9 @@ const inviteMigration = fs.readFileSync("supabase/migrations/0007_invite_accepta
 const pollMigration = fs.readFileSync("supabase/migrations/0003_notifications_poll_results.sql", "utf8");
 const realtimeMigration = fs.readFileSync("supabase/migrations/0005_enable_app_realtime.sql", "utf8");
 const statusMigration = fs.readFileSync("supabase/migrations/0006_add_set_event_status_rpc.sql", "utf8");
+const productionDelta = fs.readFileSync("supabase/migrations/20261227130000_eventvote_production_delta.sql", "utf8");
+const creatorDeleteMigration = fs.readFileSync("supabase/migrations/20261227150000_event_creator_delete_policy.sql", "utf8");
+const deleteApi = fs.readFileSync("api/delete-account.js", "utf8");
 
 function section(source, start, end) {
   const from = source.indexOf(start);
@@ -90,5 +93,27 @@ assert.match(statusMigration, /create or replace function public\.set_event_stat
 assert.match(statusMigration, /security invoker/i);
 assert.match(statusMigration, /public\.is_event_organizer\(p_event_id\)/);
 assert.match(statusMigration, /revoke all on function public\.set_event_status\(uuid, public\.event_status\) from public/i);
+
+// The timestamped production delta is self-contained and fail-closed.
+assert.match(productionDelta, /required table public\.% is missing/i);
+assert.match(productionDelta, /create or replace function public\.get_poll_results\(p_poll_id uuid\)/i);
+assert.match(productionDelta, /public\.is_event_member\(v_poll\.event_id\)/i);
+assert.match(productionDelta, /Results hidden until poll closes/);
+assert.match(productionDelta, /create or replace function public\.close_event_poll\(p_poll_id uuid\)/i);
+assert.match(productionDelta, /public\.is_event_organizer\(v_poll\.event_id\)/i);
+assert.match(productionDelta, /v_poll\.created_by is distinct from v_uid/);
+assert.match(productionDelta, /create or replace function public\.set_event_status/i);
+assert.match(productionDelta, /security invoker/i);
+assert.match(productionDelta, /create or replace function public\.accept_event_invitation\(p_token_hash text\)/i);
+assert.match(productionDelta, /set archived_at = null/i);
+assert.match(productionDelta, /if v_changed > 0 then[\s\S]*?uses_count = uses_count \+ 1/i);
+assert.match(productionDelta, /alter publication supabase_realtime add table public\.%I/i);
+assert.match(productionDelta, /notify pgrst, 'reload schema'/i);
+
+assert.match(deleteApi, /req\.method !== "POST"/);
+assert.match(deleteApi, /SUPABASE_SERVICE_ROLE_KEY/);
+assert.match(deleteApi, /admin\.auth\.getUser\(token\)/);
+assert.match(deleteApi, /admin\.auth\.admin\.deleteUser\(uid\)/);
+assert.doesNotMatch(fs.readFileSync("js/supabase-client.js", "utf8"), /SERVICE_ROLE|service_role/i);
 
 console.log("EventVote regression checks passed.");
