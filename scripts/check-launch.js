@@ -11,6 +11,7 @@ const pollMigration = fs.readFileSync("supabase/migrations/0003_notifications_po
 const realtimeMigration = fs.readFileSync("supabase/migrations/0005_enable_app_realtime.sql", "utf8");
 const statusMigration = fs.readFileSync("supabase/migrations/0006_add_set_event_status_rpc.sql", "utf8");
 const productionDelta = fs.readFileSync("supabase/migrations/20261227130000_eventvote_production_delta.sql", "utf8");
+const deleteApi = fs.readFileSync("api/delete-account.js", "utf8");
 
 function section(source, start, end) {
   const from = source.indexOf(start);
@@ -107,5 +108,11 @@ assert.match(productionDelta, /set archived_at = null/i);
 assert.match(productionDelta, /if v_changed > 0 then[\s\S]*?uses_count = uses_count \+ 1/i);
 assert.match(productionDelta, /alter publication supabase_realtime add table public\.%I/i);
 assert.match(productionDelta, /notify pgrst, 'reload schema'/i);
+
+assert.match(deleteApi, /req\.method !== "POST"/);
+assert.match(deleteApi, /SUPABASE_SERVICE_ROLE_KEY/);
+assert.match(deleteApi, /admin\.auth\.getUser\(token\)/);
+assert.match(deleteApi, /admin\.auth\.admin\.deleteUser\(uid\)/);
+assert.doesNotMatch(fs.readFileSync("js/supabase-client.js", "utf8"), /SERVICE_ROLE|service_role/i);
 
 console.log("EventVote regression checks passed.");
