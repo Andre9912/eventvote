@@ -74,8 +74,13 @@ function eventsPage(){
  shell(content,"events");
 }
 async function loadEvents(){
- const {data,error}=await client.from("events").select("id,title,description,category,status,created_at,event_members!inner(user_id,status,role,archived_at),event_plans(event_date,start_time,place_name)").eq("event_members.user_id",session.user.id).eq("event_members.status","joined").order("created_at",{ascending:false});
- if(error)throw error;events=data||[];
+ // RLS already limits this query to events the current user may see:
+ // joined member events plus events they created. Do not use !inner or
+ // filter membership status here, otherwise an organizer can lose their
+ // own event from the dashboard when the membership row is stale/hidden.
+ const {data,error}=await client.from("events").select("id,title,description,category,status,created_at,creator_id,event_members(user_id,status,role,archived_at),event_plans(event_date,start_time,place_name)").order("created_at",{ascending:false});
+ if(error)throw error;
+ events=data||[];
 }
 async function loadProfile(){
  const {data,error}=await client.from("profiles").select("id,username,display_name,avatar_url,bio").eq("id",session.user.id).maybeSingle();
