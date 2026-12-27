@@ -1,50 +1,38 @@
-# EventVote public-launch remediation
+# Launch readiness: external configuration still required
 
-This branch is a code and database-hardening proposal, not proof that the live Supabase/Vercel project is configured safely. Test in a separate staging project first.
+## Vercel environment variables
 
-## Required external Supabase dashboard settings
+Set these only in Vercel Project Settings → Environment Variables, never in the browser or chat:
+- `SUPABASE_URL`: existing project URL.
+- `SUPABASE_SERVICE_ROLE_KEY`: service-role secret, Preview and Production only after review. The delete-account API uses it server-side.
 
-1. Authentication → Providers → Email: enable **Confirm email**. Disable any mailer auto-confirm option. Check that sign-up returns no authenticated session before verification.
-2. Authentication → URL Configuration: set the production Site URL and allow only the production domain plus explicitly needed preview/callback URLs.
-3. Authentication → SMTP: configure a reliable sender, verify sender domain and test signup, resend confirmation, password reset and email change end-to-end.
-4. Authentication → Security: set password policy, rate limits and CAPTCHA/anti-bot protection if available.
-5. Apply migration `0002_launch_hardening.sql` only after staging tests. It adds atomic invite redemption and organizer-only status/plan changes. Update frontend invitation redemption to call `redeem_event_invitation` with the raw token; store only SHA-256 hashes when creating links.
-6. Never expose service-role keys in browser code. Account deletion, push delivery and admin operations require a server-side Edge Function with secrets, authenticated ownership checks and rate limits.
+The public browser key remains in `js/supabase-client.js` and is protected by RLS. Never put the service-role key there.
 
-## Vercel / domain / SEO
+## Supabase
 
-- Connect a domain you own, configure DNS and wait for HTTPS certificate issuance. Do not treat a preview URL as production.
-- Verify the production deployment is successful before assigning the production alias. Check Vercel project root/build/output settings and deployment logs for the current 500.
-- Remove blanket `X-Robots-Tag: noindex` and page-level noindex from the public landing page only; keep private app/event routes noindex.
-- Set canonical URL to the owned production domain, add Open Graph/Twitter metadata, favicon and apple-touch-icon assets.
-- Add security headers through `vercel.json`: HSTS after HTTPS is confirmed, X-Content-Type-Options, Referrer-Policy, frame restrictions and a tested CSP. CSP must account for Supabase, inline styles/scripts and any realtime endpoints before enforcement.
-- Pin the Supabase JS CDN dependency to a tested version. Add SRI only with a verified hash for the exact immutable asset; do not guess one.
+Apply migrations in order to a staging project first, then production after testing:
+1. `0001_initial_schema.sql`
+2. `0002_launch_hardening.sql`
+3. `0003_notifications_poll_results.sql`
+4. `0004_invite_redemption_idempotency.sql`
 
-## Product work still requiring frontend wiring and tests
+Auth → Email: turn off auto-confirm and turn on email confirmation. Configure a verified SMTP sender. Configure Site URL and exact redirect allow-list for the owned production domain and the preview domain being tested. Test signup, confirmation, resend, password reset and email change.
 
-- SPA routing must read/write URL hash or path and preserve event ID for refresh/back/share. Add deep-link fallback in hosting config.
-- Invite UI must create fresh random tokens, display/copy/share links, call the redemption RPC, and show invalid/expired/revoked/used-up states. Test two users and concurrency at max-use boundary.
-- Poll UI must expose closing time, anonymous mode, results visibility, close/reopen policy and closed-state results. Anonymous results must be aggregate-only, never expose vote rows or user IDs.
-- Event status controls must call `set_event_status` and appear only for organizers.
-- Notification bell must create/read in-app notification rows. Push requires a subscription table, browser permission flow and server-side push sender; the service worker alone does not send notifications.
-- Offline must be honest: cache shell/assets, show a connection state, and clearly mark data as stale/read-only. Do not claim offline event/chat data works until persistence and conflict handling exist.
-- Profile email change must call Supabase Auth `updateUser({ email })` and require confirmation. Password reset uses `resetPasswordForEmail` plus a recovery route and `updateUser({ password })`.
-- Account deletion must call a protected server-side function to delete auth user and cascade application data. Never use a service-role key in the client.
-- Publish Terms of Use and Privacy Policy with operator contact, data categories, purpose, retention, user rights, deletion, processors, age/consent handling and jurisdiction. Replace legal placeholders with real operator details and have a responsible adult review before public launch.
+## Important limits before public launch
 
-## Launch verification checklist
+- Terms and privacy pages are drafts. They intentionally contain operator/contact placeholders. An adult responsible operator must provide accurate legal identity, contact, jurisdiction, processors and retention details and have the documents reviewed before public use.
+- Account deletion API requires the Vercel server-side environment variables above and the migrations to be applied.
+- Push notifications still require VAPID keys, browser subscription UI and a verified server-side delivery path. The service worker's push event alone does not create subscriptions or send pushes.
+- Offline behavior currently caches the app shell only. Event/chat data are not available offline and changes are not queued.
+- CDN version is pinned, but Subresource Integrity is not yet configured because the hash must be calculated from the exact immutable asset bytes. Do not invent an integrity hash.
+- A custom production domain and DNS ownership are still required. Do not promote the preview URL to production.
 
-- [ ] Production URL returns 200, no Vercel 500, HTTPS works and owned domain resolves.
-- [ ] Public landing page indexable; authenticated app/private event routes noindex.
-- [ ] New signup cannot log in before mailbox verification; invalid/expired confirmation rejected.
-- [ ] Login, logout, reset password, resend verification and email change tested.
-- [ ] Organizer vs member permissions verified with separate accounts and direct API attempts.
-- [ ] Invite tests: fresh, expired, revoked, exhausted, duplicate redemption, left-member rejoin, invalid token, simultaneous last-use requests.
-- [ ] Event URL refresh/back/forward/share opens the correct event after login.
-- [ ] Poll tests: single/multiple choice, deadline, close, anonymous vote privacy, aggregate results after close.
-- [ ] Notification inbox creates rows; push only shown as available after real subscription and server delivery are configured.
-- [ ] Offline indicator and cached shell tested; no false claim of offline data access.
-- [ ] Account deletion verified to remove auth and associated personal data.
-- [ ] Legal pages and operator contact published.
-- [ ] Security headers, CSP, CDN pin/SRI and mobile icons verified in production browser.
-- [ ] UI text, theme, modal Escape, delete confirmation and accessibility reviewed.
+## Manual verification
+
+Use two separate test accounts:
+- Confirm email: before confirmation, login must fail; after confirmation, it must work.
+- Invitations: fresh, expired, revoked, exhausted, invalid token, simultaneous last use, existing member opening link, former member rejoining.
+- Authorization: member attempts direct event status and event plan updates; both must be rejected.
+- Polls: public and anonymous results, hidden results, close manually, close at deadline, no votes after deadline.
+- Account deletion: verify owned events and personal content are removed and no remaining foreign-key restriction blocks deletion.
+- Event deep links: refresh, browser back/forward, share from logged-in and logged-out browsers.
