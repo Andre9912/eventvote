@@ -6,6 +6,7 @@ const assert = require("node:assert/strict");
 const app = fs.readFileSync("js/real-app.js", "utf8");
 const css = fs.readFileSync("css/real.css", "utf8");
 const workflow = fs.readFileSync(".github/workflows/web-checks.yml", "utf8");
+const inviteMigration = fs.readFileSync("supabase/migrations/0007_invite_acceptance_idempotency.sql", "utf8");
 
 function section(source, start, end) {
   const from = source.indexOf(start);
@@ -64,5 +65,15 @@ assert.match(app, /d\.get\("confirm_password"\)/);
 
 // The PR's own branch must run the same checks on pushes.
 assert.match(workflow, /fix\/dashboard-event-visibility-redesign/);
+
+// Invitation redemption must be safe to repeat and must restore archived members.
+assert.match(app, /rpc\(["']accept_event_invitation["']/);
+assert.match(inviteMigration, /create or replace function public\.accept_event_invitation\(p_token_hash text\)/i);
+assert.match(inviteMigration, /v_inv\.max_uses[\s\S]*?return v_inv\.event_id/i);
+assert.match(inviteMigration, /status = 'joined'[\s\S]*?set archived_at = null/i);
+assert.match(inviteMigration, /where public\.event_members\.status in \('left','invited'\)/i);
+assert.match(inviteMigration, /get diagnostics v_changed = row_count/i);
+assert.match(inviteMigration, /if v_changed > 0 then[\s\S]*?uses_count = uses_count \+ 1/i);
+assert.match(inviteMigration, /revoke all on function public\.accept_event_invitation\(text\) from public/i);
 
 console.log("EventVote regression checks passed.");
