@@ -28,7 +28,9 @@ This file is intentionally separate from the bootstrap migrations. It has not be
 - Account deletion endpoint exists at `api/delete-account.js`; it verifies the bearer token and uses server-only `SUPABASE_SERVICE_ROLE_KEY`. Configure `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the intended Vercel project's server environment, then test deletion with a disposable account.
 - `@supabase/supabase-js` is pinned to an exact version for the serverless function.
 - Email signup expects six-digit OTP. Configure a verified SMTP sender, confirmation template with `{{ .Token }}`, email confirmation (auto-confirm off), Site URL and exact redirect URLs in Supabase Auth.
-- The Vercel project must be the intended production project, not the older `eventvote-preview` project. No production domain was provided or connected in this audit.
+- Vercel preview `eventvote-preview` now has a READY deployment for commit `f4f075fab154f0db911fc719e134047e9d55f669`: `https://eventvote-preview-bsbcq63o3-andre9912s-projects.vercel.app`. This is a preview only, not a production release.
+- Vercel environment audit: production project `eventvote` has only the public Supabase URL and publishable key; `eventvote-preview` has no environment variables. The server-only `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` required by account deletion are not configured in either project.
+- The production project currently has Vercel-managed domains `eventvote-seven.vercel.app` and `eventvote-andre9912s-projects.vercel.app`; no custom owned domain was connected in this audit.
 
 ## Required verification before public launch
 
@@ -46,4 +48,4 @@ This file is intentionally separate from the bootstrap migrations. It has not be
 
 ## Current status
 
-The code-level production delta and static regression guards are prepared in this branch. No production SQL, Auth settings, live user data or production deployment has been changed. Public launch remains blocked by staging verification, project dashboard configuration, legal operator details, domain/deployment verification and explicit release approval.
+The code-level production delta and static regression guards are prepared in this branch. GitHub Actions passed on the current head; the Vercel preview build is READY. The preview has not yet passed interactive browser/iPhone or two-account backend testing. No production SQL, Auth settings, live user data or production deployment has been changed. Public launch remains blocked by staging verification, project dashboard configuration, legal operator details, domain/deployment verification and explicit release approval.
