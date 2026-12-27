@@ -16,8 +16,8 @@ const toast = msg => {let n=document.createElement("div");n.className="toast";n.
 const setBusy = v => {busy=v;document.querySelectorAll("button[type=submit]").forEach(b=>b.disabled=v)};
 const initialsAvatar = name => '<span class="avatar">'+esc(initials(name))+'</span>';
 function loading(){root.innerHTML='<div class="loading"><div><div class="spinner"></div>Загружаем EventVote</div></div>'}
-function brand(){return '<div class="brand"><img src="assets/logo.png" alt="Логотип EventVote"><strong>event<span>vote</span></strong></div>'}
-function navMark(name){const marks={home:"⌂",calendar:"▦",users:"↗",settings:"◎",plus:"+"};return '<span class="nav-mark" aria-hidden="true">'+(marks[name]||"·")+'</span>'}
+function brand(){return '<div class="brand"><img src="assets/logo.png" alt="EventVote"></div>'}
+function navMark(name){return '<span class="nav-mark" aria-hidden="true">'+icon(name)+'</span>'}
 function authView(mode="signup",email=""){
  const signup=mode==="signup";
  const verify=mode==="verify";
