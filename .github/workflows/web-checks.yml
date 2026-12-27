@@ -1,7 +1,7 @@
 name: EventVote web checks
 on:
   pull_request:
-    branches: [feat/eventvote-real-mvp, feat/realtime-auth-invites]
+    branches: [fix/launch-readiness]
   push:
     branches: [fix/launch-readiness, feat/realtime-auth-invites]
 jobs:
