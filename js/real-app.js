@@ -305,7 +305,16 @@ function legalPage(){
 }
 function securityModal(){
  const f=modal("Настройки безопасности",'<div class="field"><label>Текущая почта</label><input value="'+esc(session.user.email||"")+'" disabled></div><div class="field"><label>Новая почта</label><input type="email" name="new_email" required placeholder="new@example.com"></div><div class="field"><label>Текущий пароль для подтверждения</label><input type="password" name="current_password" required autocomplete="current-password"></div><p class="tiny muted">Supabase отправит письмо подтверждения на новый адрес. Почта изменится после подтверждения.</p><hr><div class="field"><label>Текущий пароль</label><input type="password" name="password" required autocomplete="current-password"></div><div class="field"><label>Новый пароль</label><input type="password" name="new_password" minlength="8" required autocomplete="new-password"></div>');
- f.onsubmit=async ev=>{ev.preventDefault();const d=new FormData(f),cur=String(d.get("current_password")||d.get("password")||""),email=String(d.get("new_email")||"").trim(),pass=String(d.get("new_password")||"");try{const {error:re}=await client.auth.signInWithPassword({email:session.user.email,password:cur});if(re)throw new Error("Текущий пароль не подходит.");if(email){const {error}=await client.auth.updateUser({email});if(error)throw error;toast("Письмо подтверждения новой почты отправлено.")}if(pass){const {error}=await client.auth.updateUser({password:pass});if(error)throw error;toast("Пароль изменён.")}$("#modal-wrap")?.remove()}catch(e){toast(errorText(e))}};
+ f.onsubmit=async ev=>{
+  ev.preventDefault();const d=new FormData(f),cur=String(d.get("current_password")||d.get("password")||""),email=String(d.get("new_email")||"").trim(),pass=String(d.get("new_password")||"");
+  try{
+   const {error:re}=await client.auth.signInWithPassword({email:session.user.email,password:cur});
+   if(re)throw new Error("Текущий пароль не подходит.");
+   if(email){const {error}=await client.auth.updateUser({email});if(error)throw error;toast("Письмо подтверждения новой почты отправлено.")}
+   if(pass){const {error}=await client.auth.updateUser({password:pass});if(error)throw error;toast("Пароль изменён.")}
+   $("#modal-wrap")?.remove()
+  }catch(e){toast(errorText(e))}
+ };
 }
 function deleteAccountConfirm(){
  const f=modal("Удалить аккаунт?",'<p>Это действие удалит аккаунт и персональные данные. Введите пароль для подтверждения.</p><div class="field"><label>Пароль</label><input name="password" type="password" required autocomplete="current-password"></div><label class="small"><input type="checkbox" name="confirm" required style="width:auto"> Я понимаю, что удаление необратимо.</label>',"Удалить навсегда");
