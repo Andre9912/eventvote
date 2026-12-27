@@ -732,3 +732,65 @@ html[data-theme="dark"] .mobile-brand .brand img{filter:brightness(0) invert(1)}
   flex: none !important;
 }
 .event-card-top .status { margin-right: 48px; }
+
+
+/* EventVote refinement: stronger mobile navigation and more deliberate surfaces */
+.nav .nav-create{
+  position:relative!important;
+  display:grid!important;
+  place-items:center!important;
+  width:52px!important;height:52px!important;
+  min-width:52px!important;flex:0 0 52px!important;
+  border-radius:17px!important;
+  background:linear-gradient(145deg,#8c6cf4,#6342d2)!important;
+  color:#fff!important;
+  border:1px solid rgba(255,255,255,.72)!important;
+  box-shadow:0 7px 18px rgba(100,67,210,.32),inset 0 1px 0 rgba(255,255,255,.28)!important;
+}
+.nav .nav-create>.nav-mark{display:grid!important;place-items:center!important;width:26px!important;height:26px!important;color:#fff!important;opacity:1!important}
+.nav .nav-create>.nav-mark svg{width:25px!important;height:25px!important;stroke:#fff!important;stroke-width:2.5!important}
+.nav .nav-create>span:not(.nav-mark){display:none!important}
+.event-manage-modal .event-manage-actions{display:grid;gap:10px;padding-top:10px}
+.event-manage-actions>button{
+ display:flex;align-items:center;gap:14px;width:100%;min-height:76px;
+ padding:13px 15px!important;border:1px solid #e8e3f2!important;
+ border-radius:17px!important;background:linear-gradient(180deg,#fff,#fbfaff)!important;
+ text-align:left;box-shadow:0 3px 10px rgba(42,30,82,.035);
+ transition:border-color .18s,transform .18s,box-shadow .18s;
+}
+.event-manage-actions>button:hover{transform:translateY(-1px);border-color:#cfc2f5!important;box-shadow:0 8px 20px rgba(73,51,139,.08)}
+.event-manage-actions .manage-icon{
+ display:grid!important;place-items:center;flex:0 0 44px;width:44px;height:44px;
+ border-radius:14px;background:#f0ecff!important;color:#704fdf!important;
+}
+.event-manage-actions .manage-icon svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.event-manage-actions>button>span:nth-child(2){display:grid;gap:4px;min-width:0}
+.event-manage-actions>button b{font-size:14px;font-weight:750;color:#29213f}
+.event-manage-actions>button small{font-size:12px;line-height:1.45;color:#817b96}
+.event-manage-actions>button.danger .manage-icon{background:#fff0f2!important;color:#c7475d!important}
+.event-manage-actions>button.danger b{color:#bd4056}
+.event-manage-title{display:grid;gap:5px;padding:2px 2px 12px}
+.event-manage-title>b{font-size:18px;letter-spacing:-.35px;color:#29213f}
+.event-manage-title>small{font-size:12px;color:#817b96}
+.event-card{border:1px solid #e3def0;box-shadow:0 8px 24px rgba(45,32,89,.065);border-radius:22px}
+.event-card-top{min-height:48px}
+.event-card-open h3{font-weight:800;letter-spacing:-.45px}
+.event-card-foot{border-top:1px solid #eeeaf5;padding-top:14px;margin-top:16px}
+.btn{font-weight:750;letter-spacing:-.1px}
+.panel,.stat{box-shadow:0 8px 26px rgba(45,32,89,.055);border-color:#e3def0}
+@media(max-width:620px){
+ .sidebar{height:calc(82px + env(safe-area-inset-bottom))!important;padding:7px 10px calc(7px + env(safe-area-inset-bottom))!important}
+ .sidebar>.nav{justify-content:space-between!important;gap:2px!important}
+ .sidebar>.nav>button:not(.nav-create){height:58px!important;gap:5px!important;font-size:10px!important;font-weight:650!important}
+ .sidebar>.nav>.nav-create{width:54px!important;height:54px!important;min-width:54px!important;flex:0 0 54px!important;margin:-15px 0 0!important;border-radius:17px!important}
+ .sidebar>.nav>.nav-create>.nav-mark{display:grid!important}
+ .main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
+ .event-manage-modal{width:min(440px,calc(100vw - 28px))!important}
+ .event-manage-actions>button{min-height:72px;padding:12px!important}
+ .event-card{padding:18px!important}
+}
+html[data-theme="dark"] .event-manage-actions>button{background:linear-gradient(180deg,#242033,#1d1a2a)!important;border-color:#393249!important}
+html[data-theme="dark"] .event-manage-actions>button b,html[data-theme="dark"] .event-manage-title>b{color:#f5f1ff}
+html[data-theme="dark"] .event-manage-actions>button small,html[data-theme="dark"] .event-manage-title>small{color:#aaa2bd}
+html[data-theme="dark"] .event-manage-actions .manage-icon{background:#33284f!important;color:#c1adff!important}
+html[data-theme="dark"] .event-manage-actions>button.danger .manage-icon{background:#432632!important;color:#ff9baa!important}
