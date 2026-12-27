@@ -17,6 +17,7 @@ jobs:
           node --check js/real-app.js
           node --check js/supabase-client.js
           node --check sw.js
+          node --check api/delete-account.js
           node --check scripts/check-launch.js
       - name: Regression tests
         run: npm test
@@ -29,6 +30,7 @@ jobs:
           grep -q 'verifyOtp' js/real-app.js
           grep -Fq 'pattern="[0-9]{6}"' js/real-app.js
           test -f supabase/migrations/0005_enable_app_realtime.sql
+          test -f supabase/migrations/20261227130000_eventvote_production_delta.sql
           grep -Fq '{{ .Token }}' docs/email-otp-setup.md
           grep -q 'subscribeAppSync' js/real-app.js
           grep -q 'scheduleAppRefresh' js/real-app.js
