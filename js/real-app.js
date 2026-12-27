@@ -17,7 +17,7 @@ const setBusy = v => {busy=v;document.querySelectorAll("button[type=submit]").fo
 const initialsAvatar = name => '<span class="avatar">'+esc(initials(name))+'</span>';
 function loading(){root.innerHTML='<div class="loading"><div><div class="spinner"></div>Загружаем EventVote</div></div>'}
 function brand(){return '<div class="brand"><img src="assets/logo.png" alt="Логотип EventVote"><strong>event<span>vote</span></strong></div>'}
-function navMark(name){const marks={home:"⌂",calendar:"▦",users:"♧",settings:"◎",plus:"+"};return '<span class="nav-mark" aria-hidden="true">'+(marks[name]||"·")+'</span>'}
+function navMark(name){const marks={home:"⌂",calendar:"▦",users:"↗",settings:"◎",plus:"+"};return '<span class="nav-mark" aria-hidden="true">'+(marks[name]||"·")+'</span>'}
 function authView(mode="signup",email=""){
  const signup=mode==="signup";
  const verify=mode==="verify";
