@@ -27,8 +27,20 @@ assert.match(loadEvents, /events=data\|\|\[\]/);
 
 // Regression: the redesign must retain a compact mobile layout.
 assert.match(css, /@media\s*\(max-width:\s*620px\)/);
-assert.match(css, /\.sidebar\{background:#172b24/);
+assert.match(css, /--purple:#7655e8/);
+assert.match(css, /\.sidebar\{background:rgba\(255,255,255,\.92\)/);
+assert.match(css, /\.sidebar>\.brand img\{width:64px;height:64px/);
 assert.match(css, /\.event-grid\{grid-template-columns:1fr\}/);
+
+// Regression: visible EventVote branding and operable event management controls.
+const shell = section(app, "function shell(", "function empty(");
+assert.match(shell, /<aside class="sidebar">\'+brand\(\)/);
+assert.doesNotMatch(shell, /icon\(ico\)/);
+assert.match(shell, /navMark\(ico\)/);
+assert.match(app, /data-manage-event=/);
+assert.match(app, /ev\.stopPropagation\(\);manageEvent/);
+assert.match(app, /\.delete\(\)\.eq\("id",e\.id\)\.select\("id"\)\.maybeSingle\(\)/);
+assert.match(app, /if\(!data\)throw new Error\("Мероприятие не удалено/);
 
 // Password recovery must render real reset forms and initialize Supabase before routing.
 const authView = section(app, "function authView(", "function eyeIcon(");
