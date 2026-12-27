@@ -26,3 +26,5 @@ jobs:
           grep -q 'get_poll_results' js/real-app.js
           grep -q 'close_event_poll' js/real-app.js
           grep -q 'set_event_status' js/real-app.js
+          grep -q 'data-event-card' js/real-app.js
+          grep -q 'root.addEventListener("keydown"' js/real-app.js
