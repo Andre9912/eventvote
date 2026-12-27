@@ -307,31 +307,11 @@ function legalPage(){
  shell('<div class="eyebrow">ПРАВОВАЯ ИНФОРМАЦИЯ</div><div class="page-head"><div><h1>Документы EventVote</h1><p>Условия использования и политика конфиденциальности.</p></div></div><section class="card panel"><h2>Условия использования</h2><p>EventVote помогает создавать мероприятия, приглашать участников, обсуждать детали и голосовать за общий план.</p><p>Пользователи обязуются не нарушать права других участников, не публиковать незаконный контент и не пытаться получить доступ к чужим событиям.</p><p>Организаторы управляют мероприятиями, приглашениями и общим планом. Участники могут обсуждать детали, голосовать и покидать событие.</p><p>Сервис предоставляется по мере доступности. Оператор может ограничивать доступ при злоупотреблениях и угрозах безопасности.</p><p><b>Оператор:</b> [указать юридическое имя ответственного оператора]</p><p><b>Контакт:</b> [указать рабочую почту поддержки]</p><p>Этот документ является черновиком и должен быть заполнен и проверен до публичного запуска.</p></section><section class="card panel"><h2>Политика конфиденциальности</h2><p>EventVote обрабатывает email, имя профиля, события, список участников, приглашения, сообщения, реакции, голосования и уведомления для работы сервиса, защиты аккаунтов и поддержки пользователей.</p><p>Содержимое событий доступно их участникам. Инфраструктурные поставщики могут обрабатывать технические данные в рамках предоставления хостинга и авторизации.</p><p>Пользователь может изменить данные профиля, подтвердить новый email, восстановить пароль, покинуть событие или запросить удаление аккаунта.</p><p>Данные хранятся пока необходимы для работы сервиса и могут временно оставаться в резервных копиях в соответствии с настройками провайдеров.</p><p>Запросы по персональным данным: [указать почту оператора].</p><p><b>Оператор:</b> [указать юридическое имя]</p><p><b>Дата обновления:</b> [указать дату]</p><p>Это шаблон, а не юридически проверенная политика. Не публикуй его с незаполненными реквизитами.</p></section>',"profile");
 }
 function securityModal(){
- const f=modal("Настройки безопасности",'<div class="field"><label>Текущая почта</label><input value="'+esc(session.user.email||"")+'" disabled></div><div class="field"><label>Новая почта</label><input type="email" name="new_email" required placeholder="new@example.com"></div><div class="field"><label>Текущий пароль для подтверждения</label><input type="password" name="current_password" required autocomplete="current-password"></div><p class="tiny muted">Supabase отправит письмо подтверждения на новый адрес. Почта изменится после подтверждения.</p><hr><div class="field"><label>Текущий пароль</label><input type="password" name="password" required autocomplete="current-password"></div><div class="field"><label>Новый пароль</label><input type="password" name="new_password" minlength="8" required autocomplete="new-password"></div>');
+ const f=modal("Настройки безопасности",'<div class="field"><label>Текущая почта</label><input value="'+esc(session.user.email||"")+'" disabled></div><div class="field"><label>Новая почта</label><input type="email" name="new_email" placeholder="new@example.com"></div><div class="field"><label>Текущий пароль</label><input type="password" name="current_password" required autocomplete="current-password"></div><p class="tiny muted">Почта изменится после подтверждения нового адреса. Пароль можно сменить отдельно.</p><div class="field"><label>Новый пароль (необязательно)</label><input type="password" name="new_password" minlength="8" autocomplete="new-password"></div>');
  f.onsubmit=async ev=>{
-  ev.preventDefault();const d=new FormData(f),cur=String(d.get("current_password")||d.get("password")||""),email=String(d.get("new_email")||"").trim(),pass=String(d.get("new_password")||"");
-  try{
-   const {error:re}=await client.auth.signInWithPassword({email:session.user.email,password:cur});
-   if(re)throw new Error("Текущий пароль не подходит.");
-   if(email){const {error}=await client.auth.updateUser({email});if(error)throw error;toast("Письмо подтверждения новой почты отправлено.")}
-   if(pass){const {error}=await client.auth.updateUser({password:pass});if(error)throw error;toast("Пароль изменён.")}
-   $("#modal-wrap")?.remove()
-  }catch(e){toast(errorText(e))}
- };
-} f.onsubmit=async ev=>{
-  ev.preventDefault();const d=new FormData(f),cur=String(d.get("current_password")||d.get("password")||""),email=String(d.get("new_email")||"").trim(),pass=String(d.get("new_password")||"");
+  ev.preventDefault();const d=new FormData(f),cur=String(d.get("current_password")||""),email=String(d.get("new_email")||"").trim(),pass=String(d.get("new_password")||"");
   if(email&&pass){toast("Сначала измени один параметр, затем повтори для второго.");return}
   if(!email&&!pass){toast("Укажи новую почту или новый пароль.");return}
-  try{
-   const {error:re}=await client.auth.signInWithPassword({email:session.user.email,password:cur});
-   if(re)throw new Error("Текущий пароль не подходит.");
-   if(email){const {error}=await client.auth.updateUser({email});if(error)throw error;toast("Письмо подтверждения новой почты отправлено.")}
-   if(pass){const {error}=await client.auth.updateUser({password:pass});if(error)throw error;toast("Пароль изменён.")}
-   $("#modal-wrap")?.remove()
-  }catch(e){toast(errorText(e))}
- };st f=modal("Настройки безопасности",'<div class="field"><label>Текущая почта</label><input value="'+esc(session.user.email||"")+'" disabled></div><div class="field"><label>Новая почта</label><input type="email" name="new_email" required placeholder="new@example.com"></div><div class="field"><label>Текущий пароль для подтверждения</label><input type="password" name="current_password" required autocomplete="current-password"></div><p class="tiny muted">Supabase отправит письмо подтверждения на новый адрес. Почта изменится после подтверждения.</p><hr><div class="field"><label>Текущий пароль</label><input type="password" name="password" required autocomplete="current-password"></div><div class="field"><label>Новый пароль</label><input type="password" name="new_password" minlength="8" required autocomplete="new-password"></div>');
- f.onsubmit=async ev=>{
-  ev.preventDefault();const d=new FormData(f),cur=String(d.get("current_password")||d.get("password")||""),email=String(d.get("new_email")||"").trim(),pass=String(d.get("new_password")||"");
   try{
    const {error:re}=await client.auth.signInWithPassword({email:session.user.email,password:cur});
    if(re)throw new Error("Текущий пароль не подходит.");
