@@ -1,9 +1,9 @@
 name: EventVote web checks
 on:
   pull_request:
-    branches: [feat/eventvote-real-mvp]
+    branches: [feat/eventvote-real-mvp, feat/realtime-auth-invites]
   push:
-    branches: [fix/launch-readiness]
+    branches: [fix/launch-readiness, feat/realtime-auth-invites]
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -22,7 +22,9 @@ jobs:
           grep -q 'name="robots" content="index,follow"' index.html
           grep -q 'apple-touch-icon' index.html
           grep -q 'resetPasswordForEmail' js/real-app.js
-          grep -q 'redeem_event_invitation' js/real-app.js
+          grep -q 'accept_event_invitation' js/real-app.js
+          grep -q 'subscribeAppSync' js/real-app.js
+          grep -q 'scheduleAppRefresh' js/real-app.js
           grep -q 'get_poll_results' js/real-app.js
           grep -q 'close_event_poll' js/real-app.js
           grep -q 'set_event_status' js/real-app.js
