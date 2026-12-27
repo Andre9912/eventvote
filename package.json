@@ -3,5 +3,8 @@
   "private": true,
   "version": "1.0.0",
   "engines": {"node": ">=20"},
+  "scripts": {
+    "test": "node scripts/check-launch.js"
+  },
   "dependencies": {"@supabase/supabase-js": "^2.49.1"}
 }

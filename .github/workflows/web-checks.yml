@@ -1,9 +1,9 @@
 name: EventVote web checks
 on:
   pull_request:
-    branches: [fix/launch-readiness]
+    branches: [fix/launch-readiness, feat/realtime-auth-invites, fix/dashboard-event-visibility-redesign]
   push:
-    branches: [fix/launch-readiness, feat/realtime-auth-invites]
+    branches: [fix/launch-readiness, feat/realtime-auth-invites, fix/dashboard-event-visibility-redesign]
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -17,6 +17,9 @@ jobs:
           node --check js/real-app.js
           node --check js/supabase-client.js
           node --check sw.js
+          node --check scripts/check-launch.js
+      - name: Regression tests
+        run: npm test
       - name: Check launch metadata and critical flows
         run: |
           grep -q 'name="robots" content="index,follow"' index.html
