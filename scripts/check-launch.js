@@ -29,14 +29,17 @@ assert.match(loadEvents, /events=data\|\|\[\]/);
 assert.match(css, /@media\s*\(max-width:\s*620px\)/);
 assert.match(css, /--purple:#7655e8/);
 assert.match(css, /\.sidebar\{background:rgba\(255,255,255,\.92\)/);
-assert.match(css, /\.sidebar>\.brand img\{width:64px;height:64px/);
+assert.match(css, /\.sidebar>\.brand img\{width:112px;height:112px/);
 assert.match(css, /\.event-grid\{grid-template-columns:1fr\}/);
 
 // Regression: visible EventVote branding and operable event management controls.
 const shell = section(app, "function shell(", "function empty(");
 assert.ok(shell.includes('<aside class="sidebar">\'+brand()'));
-assert.doesNotMatch(shell, /icon\(ico\)/);
 assert.match(shell, /navMark\(ico\)/);
+assert.match(app, /function navMark\(name\)\{return .*icon\(name\).*\}/);
+assert.doesNotMatch(app, /marks=\{home:/);
+assert.doesNotMatch(app, /<strong>event<span>vote/);
+assert.match(app, /function brand\(\)\{return .*alt="EventVote".*\}/);
 assert.match(app, /data-manage-event=/);
 assert.match(app, /ev\.stopPropagation\(\);manageEvent/);
 assert.match(app, /\.delete\(\)\.eq\("id",e\.id\)\.select\("id"\)\.maybeSingle\(\)/);
