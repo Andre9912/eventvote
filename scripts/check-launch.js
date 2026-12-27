@@ -30,6 +30,21 @@ assert.match(css, /@media\s*\(max-width:\s*620px\)/);
 assert.match(css, /\.sidebar\{background:#172b24/);
 assert.match(css, /\.event-grid\{grid-template-columns:1fr\}/);
 
+// Password recovery must render real reset forms and initialize Supabase before routing.
+const authView = section(app, "function authView(", "function eyeIcon(");
+assert.match(authView, /mode==="reset"/);
+assert.match(authView, /data-mode="reset"/);
+assert.match(authView, /data-mode="new-password"/);
+assert.match(authView, /name="confirm_password"/);
+
+const boot = section(app, "async function boot(){", "function startApp()");
+assert.ok(
+  boot.indexOf("await window.EV_SUPABASE_READY") < boot.indexOf("if(recoveryMode)"),
+  "Supabase must initialize before the recovery route is rendered"
+);
+assert.match(app, /resetPasswordForEmail\(email,\{redirectTo:location\.origin\+location\.pathname\+"\?recovery=1"\}\)/);
+assert.match(app, /d\.get\("confirm_password"\)/);
+
 // The PR's own branch must run the same checks on pushes.
 assert.match(workflow, /fix\/dashboard-event-visibility-redesign/);
 
