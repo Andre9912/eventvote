@@ -1,2 +1,2 @@
-/* Base styles from fix/dashboard-event-visibility-redesign; visual theme in theme-ui.css */
-@import url('https://cdn.jsdelivr.net/gh/Andre9912/eventvote@fix/dashboard-event-visibility-redesign/css/real.css');
+/* Base layout/styles from parent branch; logo theme overrides in theme-ui.css */
+@import url('https://raw.githubusercontent.com/Andre9912/eventvote/153d757ad19408b325ce526c3c9c1a43a378ce06/css/real.css');
