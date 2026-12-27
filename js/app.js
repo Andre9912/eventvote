@@ -167,7 +167,7 @@ function shell(inner) {
   const me = DB.myName();
   return `<div class="shell">
     <aside class="sidebar">
-      <div class="brand"><img src="assets/logo.png" alt=""><b>event<i>vote</i></b></div>
+      <div class="brand"><img src="assets/logo.png" alt="EventVote"></div>
       <nav class="nav">${NAV.map(([k, l, i]) => `<button class="${route.page === k ? "on" : ""}" data-go="${k}">${icon(i)}${l}</button>`).join("")}</nav>
       <div class="side-foot">
         <button class="account-mini" data-go="profile"><span class="ava a1">${esc(initials(me))}</span><span class="grow"><b>${esc(me)}</b><small>@${esc(DB.state.me?.username || "guest")}</small></span></button>
@@ -176,7 +176,7 @@ function shell(inner) {
     </aside>
     <div class="main">
       <div class="topbar">
-        <button class="topbar-brand" data-go="home"><img src="assets/logo.png" alt="EventVote"><b>event<i>vote</i></b></button>
+        <button class="topbar-brand" data-go="home" aria-label="На главную"><img src="assets/logo.png" alt="EventVote"></button>
         <span style="flex:1"></span>
         <button class="btn btn-outline btn-sm" data-act="join">${icon("link", 15)} По коду</button>
         <button class="btn btn-primary btn-sm" data-act="create">${icon("plus", 15)} Создать</button>
@@ -265,7 +265,7 @@ function empty(ic, title, sub, cta) {
 function viewLanding() {
   return `<div class="landing-v2">
     <header class="landing-header">
-      <div class="brand land-brand"><img src="assets/logo.png" alt=""><b>event<i>vote</i></b></div>
+      <div class="brand land-brand"><img src="assets/logo.png" alt="EventVote"></div>
       <button class="btn btn-outline btn-sm" data-act="login">Войти</button>
     </header>
     <main class="landing-main">
