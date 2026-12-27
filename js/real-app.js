@@ -11,7 +11,7 @@ const icon = (name) => {
  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||paths.calendar)+'</svg>';
 };
 const root=$("#root");
-let client=null, session=null, profile=null, pendingSignupEmail=null, recoveryMode=location.hash.includes("type=recovery")||location.hash.includes("reset-password"), events=[], current=null, tab="overview", chatChannel=null, busy=false, eventFilter="active", longPressTimer=null, suppressCardClick=false;
+let client=null, session=null, profile=null, syncChannel=null, appUserId=null, pendingSignupEmail=null, recoveryMode=location.hash.includes("type=recovery")||location.hash.includes("reset-password"), events=[], current=null, tab="overview", chatChannel=null, busy=false, eventFilter="active", longPressTimer=null, suppressCardClick=false;
 const toast = msg => {let n=document.createElement("div");n.className="toast";n.textContent=msg;document.body.append(n);setTimeout(()=>n.remove(),3300)};
 const setBusy = v => {busy=v;document.querySelectorAll("button[type=submit]").forEach(b=>b.disabled=v)};
 const initialsAvatar = name => '<span class="avatar">'+esc(initials(name))+'</span>';
@@ -80,6 +80,35 @@ async function loadEvents(){
 async function loadProfile(){
  const {data,error}=await client.from("profiles").select("id,username,display_name,avatar_url,bio").eq("id",session.user.id).maybeSingle();
  if(error)throw error;profile=data||{display_name:session.user.email?.split("@")[0]||"Пользователь"};
+}
+function subscribeAppSync(){
+ if(syncChannel)client.removeChannel(syncChannel);
+ syncChannel=client.channel("eventvote-app-sync-"+session.user.id)
+  .on("postgres_changes",{event:"*",schema:"public",table:"events"},scheduleAppRefresh)
+  .on("postgres_changes",{event:"*",schema:"public",table:"event_members",filter:"user_id=eq."+session.user.id},scheduleAppRefresh)
+  .on("postgres_changes",{event:"*",schema:"public",table:"event_plans"},scheduleAppRefresh)
+  .on("postgres_changes",{event:"*",schema:"public",table:"polls"},scheduleAppRefresh)
+  .on("postgres_changes",{event:"*",schema:"public",table:"notifications",filter:"user_id=eq."+session.user.id},scheduleAppRefresh)
+  .subscribe();
+}
+let appRefreshTimer=null, appRefreshRunning=false, appRefreshQueued=false;
+function scheduleAppRefresh(){
+ clearTimeout(appRefreshTimer);
+ appRefreshTimer=setTimeout(async()=>{
+  if(!session||appRefreshRunning){appRefreshQueued=true;return}
+  appRefreshRunning=true;
+  try{
+   const activeId=current?.id||null, activeTab=tab;
+   await loadEvents();
+   if(activeId&&events.some(e=>e.id===activeId)){
+    const {data,error}=await client.from("events").select("*,event_members(user_id,role,status,profiles(display_name,username,avatar_url)),event_plans(*)").eq("id",activeId).single();
+    if(error)throw error;
+    current=data;tab=activeTab;await renderEvent();
+   }else if(activeId){current=null;dashboard()}
+   else if($("#root .app"))dashboard();
+  }catch(e){console.warn("EventVote sync refresh failed",e)}
+  finally{appRefreshRunning=false;if(appRefreshQueued){appRefreshQueued=false;scheduleAppRefresh()}}
+ },180);
 }
 function modal(title,body,submitLabel="Сохранить"){
  const wrap=document.createElement("div");wrap.className="modal-backdrop";wrap.id="modal-wrap";
@@ -184,7 +213,7 @@ async function inviteFlow(){
 }
 async function acceptInvite(token){
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,"0")).join("");
- const {data,error}=await client.rpc("redeem_event_invitation",{p_token:token});
+ const {data,error}=await client.rpc("accept_event_invitation",{p_token_hash:hash});
  if(error)throw error;
  history.replaceState(null,"",location.pathname+"#event="+encodeURIComponent(data));
  await loadEvents();await openEvent(data,false);
@@ -234,11 +263,11 @@ async function boot(){
   if(location.hash==="#reset-password"||location.hash.startsWith("#access_token=")||location.hash.includes("type=recovery")){authView("new-password");return}
   if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{});}await window.EV_SUPABASE_READY;client=window.EV_SUPABASE;if(!client)throw new Error("Не удалось подключиться к базе данных.");
   const {data,error}=await client.auth.getSession();if(error)throw error;session=data.session;
-  client.auth.onAuthStateChange((event,s)=>{session=s;if(event==="PASSWORD_RECOVERY"){authView("new-password",s?.user?.email||"");return}setTimeout(()=>{if(!s){authView()}else if(!recoveryMode)startApp()},0)});
+  client.auth.onAuthStateChange((event,s)=>{session=s;if(event==="PASSWORD_RECOVERY"){authView("new-password",s?.user?.email||"");return}if(event==="SIGNED_OUT"){appUserId=null;if(syncChannel){client.removeChannel(syncChannel);syncChannel=null}authView();return}if(event==="SIGNED_IN"&&s?.user?.id!==appUserId&&!recoveryMode){setTimeout(()=>startApp(),0)}});
   if(recoveryMode){authView("new-password",session?.user?.email||"");return}if(!session){authView();return}await startApp();
  }catch(e){root.innerHTML='<div class="loading"><div><h2>Не удалось открыть EventVote</h2><p>'+esc(errorText(e))+'</p><button class="btn btn-primary" onclick="location.reload()">Повторить</button></div></div>'}
 }
-async function startApp(){try{loading();await Promise.all([loadProfile(),loadEvents()]);await routeInviteOrHome()}catch(e){toast(errorText(e));authView()}}
+async function startApp(){try{if(!session)return;if(appUserId===session.user.id&&document.querySelector("#root .app"))return;loading();await Promise.all([loadProfile(),loadEvents()]);appUserId=session.user.id;subscribeAppSync();await routeInviteOrHome()}catch(e){toast(errorText(e));authView()}}
 root.addEventListener("pointerdown",ev=>{const card=ev.target.closest("[data-event-card]");if(!card||ev.target.closest("[data-manage-event]"))return;clearTimeout(longPressTimer);longPressTimer=setTimeout(()=>{suppressCardClick=true;manageEvent(card.dataset.eventCard)},550)});
 root.addEventListener("pointerup",()=>clearTimeout(longPressTimer));
 root.addEventListener("pointerleave",()=>clearTimeout(longPressTimer));
