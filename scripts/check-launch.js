@@ -34,7 +34,7 @@ assert.match(css, /\.event-grid\{grid-template-columns:1fr\}/);
 
 // Regression: visible EventVote branding and operable event management controls.
 const shell = section(app, "function shell(", "function empty(");
-assert.match(shell, /<aside class="sidebar">\'+brand\(\)/);
+assert.ok(shell.includes('<aside class="sidebar">\'+brand()'));
 assert.doesNotMatch(shell, /icon\(ico\)/);
 assert.match(shell, /navMark\(ico\)/);
 assert.match(app, /data-manage-event=/);
