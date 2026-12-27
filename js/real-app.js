@@ -49,10 +49,10 @@ function manageEvent(eventId){
  current=e;
  const archived=!!m.archived_at, organizer=m.role==="organizer";
  let html='<div class="event-manage-title"><b>'+esc(e.title)+'</b><small>'+(organizer?"Ты организатор":"Ты участник")+'</small></div><div class="event-manage-actions">';
- html+='<button type="button" data-event-action="'+(archived?"restore":"archive")+'"><span>▣</span><span><b>'+(archived?"Вернуть из архива":"В архив")+'</b><small>'+(archived?"Снова показывать среди активных":"Скрыть событие только у себя")+'</small></span></button>';
- if(organizer)html+='<button type="button" data-event-action="transfer"><span>♙</span><span><b>Передать права</b><small>Назначить другого организатора</small></span></button>';
- if(!organizer)html+='<button type="button" data-event-action="leave"><span>↗</span><span><b>Покинуть группу</b><small>Выйти из события и его обсуждения</small></span></button>';
- if(organizer)html+='<button type="button" class="danger" data-event-action="delete"><span>⌫</span><span><b>Удалить мероприятие</b><small>Удалить мероприятие и связанные данные для всех</small></span></button>';
+ html+='<button type="button" data-event-action="'+(archived?"restore":"archive")+'"><span class="manage-icon">'+icon("archive")+'</span><span><b>'+(archived?"Вернуть из архива":"В архив")+'</b><small>'+(archived?"Снова показывать среди активных":"Скрыть событие только у себя")+'</small></span></button>';
+ if(organizer)html+='<button type="button" data-event-action="transfer"><span class="manage-icon">'+icon("transfer")+'</span><span><b>Передать права</b><small>Назначить другого организатора</small></span></button>';
+ if(!organizer)html+='<button type="button" data-event-action="leave"><span class="manage-icon">'+icon("leave")+'</span><span><b>Покинуть группу</b><small>Выйти из события и его обсуждения</small></span></button>';
+ if(organizer)html+='<button type="button" class="danger" data-event-action="delete"><span class="manage-icon">'+icon("trash")+'</span><span><b>Удалить мероприятие</b><small>Удалить мероприятие и связанные данные для всех</small></span></button>';
  html+='</div>';
  const f=modal("Управление мероприятием",html,"Закрыть");f.querySelector(".modal-actions").innerHTML='<button class="btn btn-outline" type="button" data-close>Готово</button>';f.classList.add("event-manage-modal");
  f.addEventListener("click",async ev=>{const b=ev.target.closest("[data-event-action]");if(!b)return;const action=b.dataset.eventAction;f.querySelectorAll("[data-event-action]").forEach(x=>x.disabled=true);
@@ -292,6 +292,12 @@ root.addEventListener("keydown",async ev=>{
   ev.preventDefault();await openEvent(ev.target.dataset.eventCard);
  }
 });
+root.addEventListener("click",ev=>{
+ const trigger=ev.target.closest("[data-manage-event]");
+ if(!trigger)return;
+ ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+ manageEvent(trigger.dataset.manageEvent);
+},true);
 root.addEventListener("click",async ev=>{
  const card=ev.target.closest("[data-event-card]");
  if(card&&!ev.target.closest("button,a,input,select,textarea,[data-manage-event]")){
