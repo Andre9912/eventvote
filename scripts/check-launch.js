@@ -11,6 +11,7 @@ const pollMigration = fs.readFileSync("supabase/migrations/0003_notifications_po
 const realtimeMigration = fs.readFileSync("supabase/migrations/0005_enable_app_realtime.sql", "utf8");
 const statusMigration = fs.readFileSync("supabase/migrations/0006_add_set_event_status_rpc.sql", "utf8");
 const productionDelta = fs.readFileSync("supabase/migrations/20261227130000_eventvote_production_delta.sql", "utf8");
+const creatorDeleteMigration = fs.readFileSync("supabase/migrations/20261227150000_event_creator_delete_policy.sql", "utf8");
 const deleteApi = fs.readFileSync("api/delete-account.js", "utf8");
 
 function section(source, start, end) {
