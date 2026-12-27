@@ -30,7 +30,9 @@ begin
   if not found or not public.is_event_member(v_poll.event_id) then
     raise exception 'Poll access denied';
   end if;
-  if v_poll.status='open' and v_poll.results_visible_before_close=false then
+  if v_poll.status='open'
+     and (v_poll.closes_at is null or v_poll.closes_at > now())
+     and v_poll.results_visible_before_close=false then
     raise exception 'Results hidden until poll closes';
   end if;
   return query
