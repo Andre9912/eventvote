@@ -296,3 +296,12 @@ input,textarea,select{font-size:16px!important;touch-action:manipulation}
  .auth-form-brand h1{font-size:21px}
  .auth-panel{padding:32px 25px;min-height:100vh}
 }
+
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11111a;--surface:#191925;--surface-2:#222234;--ink:#f2f1ff;--muted:#a5a4bd;--line:#303047;--purple-soft:#2b2750;--green-soft:#193b32;--shadow:0 12px 36px rgba(0,0,0,.24)}
+:root[data-theme="dark"] .sidebar{background:var(--surface);border-color:var(--line)}
+:root[data-theme="dark"] .nav button:hover{background:var(--surface-2);color:var(--ink)}
+:root[data-theme="dark"] .nav button.active{background:var(--purple-soft);color:#b6aaff}
+:root[data-theme="dark"] .event-card,:root[data-theme="dark"] .card,:root[data-theme="dark"] .modal,:root[data-theme="dark"] .auth-panel{background:var(--surface);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] input,:root[data-theme="dark"] textarea,:root[data-theme="dark"] select{background:var(--surface-2);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .topbar{background:var(--surface);border-color:var(--line)}
+:root[data-theme="dark"] .event-card-foot,:root[data-theme="dark"] .event-summary-detail,:root[data-theme="dark"] .poll{border-color:var(--line)}

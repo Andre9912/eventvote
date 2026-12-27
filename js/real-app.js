@@ -31,7 +31,7 @@ function authView(mode="signup",email=""){
 function eyeIcon(show){return show?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a15 15 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4-.8"/></svg>'}
 function shell(content,active="home"){
  const nav=[["home","Главная","home"],["events","Мероприятия","calendar"],["create","Создать","plus"],["invites","Приглашения","users"],["profile","Профиль","settings"]];
- root.innerHTML='<div class="app"><aside class="sidebar"><div class="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</div><nav class="nav">'+nav.map(([id,label,ico])=>id==="create"?'<button type="button" class="nav-create" data-action="create" aria-label="Создать событие" title="Создать событие">'+icon(ico)+'<span>'+label+'</span></button>':'<button data-page="'+id+'" class="'+(active===id?"active":"")+'">'+icon(ico)+'<span>'+label+'</span></button>').join("")+'</nav><div class="sidebar-foot">'+initialsAvatar(profile?.display_name||session?.user?.email||"")+'<div class="profile-copy"><strong>'+esc(profile?.display_name||"Пользователь")+'</strong><small>'+esc(session?.user?.email||"")+'</small></div></div></aside><main class="main"><header class="topbar"><div class="mobile-brand"><div class="brand"><img src="assets/logo.png" alt="EventVote"><strong>event<span>vote</span></strong></div></div><div class="topbar-actions"><button class="icon-btn" data-page="notifications" aria-label="Уведомления">'+icon("bell")+'</button><button class="icon-btn" data-action="logout" aria-label="Выйти">'+icon("logout")+'</button></div></header><div class="page">'+content+'</div></main></div>';
+ root.innerHTML='<div class="app"><aside class="sidebar"><div class="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</div><nav class="nav">'+nav.map(([id,label,ico])=>id==="create"?'<button type="button" class="nav-create" data-action="create" aria-label="Создать событие" title="Создать событие">'+icon(ico)+'<span>'+label+'</span></button>':'<button data-page="'+id+'" class="'+(active===id?"active":"")+'">'+icon(ico)+'<span>'+label+'</span></button>').join("")+'</nav><div class="sidebar-foot">'+initialsAvatar(profile?.display_name||session?.user?.email||"")+'<div class="profile-copy"><strong>'+esc(profile?.display_name||"Пользователь")+'</strong><small>'+esc(session?.user?.email||"")+'</small></div></div></aside><main class="main"><header class="topbar"><div class="mobile-brand"><div class="brand"><img src="assets/logo.png" alt="EventVote"><strong>event<span>vote</span></strong></div></div><div class="topbar-actions"><button class="icon-btn" data-action="theme" aria-label="Переключить тему" title="Тёмная тема">◐</button><button class="icon-btn" data-page="notifications" aria-label="Уведомления">'+icon("bell")+'</button><button class="icon-btn" data-action="logout" aria-label="Выйти">'+icon("logout")+'</button></div></header><div class="page">'+content+'</div></main></div>';
 }
 function empty(title,desc,action){return '<div class="empty"><div class="empty-mark" aria-hidden="true"><span>EV</span></div><h3>'+title+'</h3><p>'+desc+'</p>'+(action||"")+'</div>'}
 function manageEvent(eventId){
@@ -218,6 +218,8 @@ async function routeInviteOrHome(){
 }
 async function boot(){
  try{
+  try{const saved=localStorage.getItem("eventvote:theme");if(saved==="dark"||saved==="light")document.documentElement.dataset.theme=saved}catch{}
+  const netbar=$("#netbar");const updateNetwork=()=>{if(netbar){netbar.hidden=navigator.onLine;netbar.textContent=navigator.onLine?"":"Нет соединения. Данные не синхронизируются, изменения могут не сохраниться."}};window.addEventListener("online",updateNetwork);window.addEventListener("offline",updateNetwork);updateNetwork();
   if(location.hash==="#reset-password"||location.hash.startsWith("#access_token=")||location.hash.includes("type=recovery")){authView("new-password");return}
   if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{});}await window.EV_SUPABASE_READY;client=window.EV_SUPABASE;if(!client)throw new Error("Не удалось подключиться к базе данных.");
   const {data,error}=await client.auth.getSession();if(error)throw error;session=data.session;
@@ -248,6 +250,7 @@ root.addEventListener("click",async ev=>{
  if(b.dataset.action==="edit-profile"){editProfileModal();return}
  if(b.dataset.action==="security"){securityModal();return}
  if(b.dataset.action==="legal"){legalPage();return}
+ if(b.dataset.action==="theme"){const next=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=next;try{localStorage.setItem("eventvote:theme",next)}catch{}toast(next==="dark"?"Тёмная тема включена":"Светлая тема включена");return}
  if(b.dataset.action==="delete-account"){deleteAccountConfirm();return}
  if(b.dataset.profile){await viewProfile(b.dataset.profile);return}
  if(b.dataset.action==="leave-event"){leaveEventConfirm();return}
