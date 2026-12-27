@@ -1,3 +1,2 @@
-@import url('real-part1.css');
-@import url('real-part2.css');
-@import url('theme-ui.css');
+/* Base styles from fix/dashboard-event-visibility-redesign; visual theme in theme-ui.css */
+@import url('https://cdn.jsdelivr.net/gh/Andre9912/eventvote@fix/dashboard-event-visibility-redesign/css/real.css');
