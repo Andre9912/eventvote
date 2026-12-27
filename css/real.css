@@ -658,10 +658,8 @@ html[data-theme="dark"] .sidebar{box-shadow:8px 0 34px rgba(0,0,0,.18)}
 }
 @media(max-width:620px){
  .mobile-brand{display:flex;align-items:center;margin-right:auto}
- .mobile-brand .brand{display:flex;align-items:center;gap:10px;padding:0;margin:0}
- .mobile-brand .brand img{width:48px;height:48px;border-radius:12px}
- .mobile-brand .brand strong{display:block;font-size:22px;letter-spacing:-.9px;color:#241b3d}
- .mobile-brand .brand strong span{color:var(--purple)}
+ .mobile-brand .brand{display:flex;align-items:center;gap:0;padding:0;margin:0}
+ .mobile-brand .brand img{width:62px;height:62px;border-radius:0;object-fit:contain}
  .topbar{display:flex;align-items:center;justify-content:space-between;height:68px}
  .topbar-actions{display:flex;align-items:center;gap:7px}
  .event-more{width:44px;height:44px}
