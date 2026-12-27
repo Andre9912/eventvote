@@ -11,7 +11,7 @@ const icon = (name) => {
  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||paths.calendar)+'</svg>';
 };
 const root=$("#root");
-let client=null, session=null, profile=null, pendingSignupEmail=null, events=[], current=null, tab="overview", chatChannel=null, busy=false, eventFilter="active", longPressTimer=null, suppressCardClick=false;
+let client=null, session=null, profile=null, pendingSignupEmail=null, recoveryMode=location.hash.includes("type=recovery")||location.hash.includes("reset-password"), events=[], current=null, tab="overview", chatChannel=null, busy=false, eventFilter="active", longPressTimer=null, suppressCardClick=false;
 const toast = msg => {let n=document.createElement("div");n.className="toast";n.textContent=msg;document.body.append(n);setTimeout(()=>n.remove(),3300)};
 const setBusy = v => {busy=v;document.querySelectorAll("button[type=submit]").forEach(b=>b.disabled=v)};
 const initialsAvatar = name => '<span class="avatar">'+esc(initials(name))+'</span>';
@@ -223,8 +223,8 @@ async function boot(){
   if(location.hash==="#reset-password"||location.hash.startsWith("#access_token=")||location.hash.includes("type=recovery")){authView("new-password");return}
   if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{});}await window.EV_SUPABASE_READY;client=window.EV_SUPABASE;if(!client)throw new Error("Не удалось подключиться к базе данных.");
   const {data,error}=await client.auth.getSession();if(error)throw error;session=data.session;
-  client.auth.onAuthStateChange((_event,s)=>{session=s;setTimeout(()=>{if(!s){authView()}else startApp()},0)});
-  if(!session){authView();return}await startApp();
+  client.auth.onAuthStateChange((event,s)=>{session=s;if(event==="PASSWORD_RECOVERY"){authView("new-password",s?.user?.email||"");return}setTimeout(()=>{if(!s){authView()}else if(!recoveryMode)startApp()},0)});
+  if(recoveryMode){authView("new-password",session?.user?.email||"");return}if(!session){authView();return}await startApp();
  }catch(e){root.innerHTML='<div class="loading"><div><h2>Не удалось открыть EventVote</h2><p>'+esc(errorText(e))+'</p><button class="btn btn-primary" onclick="location.reload()">Повторить</button></div></div>'}
 }
 async function startApp(){try{loading();await Promise.all([loadProfile(),loadEvents()]);await routeInviteOrHome()}catch(e){toast(errorText(e));authView()}}
