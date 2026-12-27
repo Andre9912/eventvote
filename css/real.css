@@ -326,3 +326,7 @@ html[data-theme="dark"] .tiny,
 html[data-theme="dark"] small{color:var(--muted)}
 html[data-theme="dark"] .auth-panel{background:var(--surface);color:var(--ink)}
 html[data-theme="dark"] .auth-box p{color:var(--muted)}
+
+/* Accessible full-card event navigation */
+.event-card[tabindex="0"]:focus-visible{outline:3px solid #8b7cf6;outline-offset:3px}
+.event-card:not(:has(.event-more:hover)):active{transform:scale(.995)}
