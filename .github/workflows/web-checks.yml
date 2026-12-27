@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [fix/launch-readiness, feat/realtime-auth-invites, fix/dashboard-event-visibility-redesign, fix/brand-navigation-polish]
   push:
-    branches: [fix/launch-readiness, feat/realtime-auth-invites, fix/dashboard-event-visibility-redesign]
+    branches: [fix/launch-readiness, feat/realtime-auth-invites, fix/dashboard-event-visibility-redesign, fix/brand-navigation-polish]
 jobs:
   checks:
     runs-on: ubuntu-latest
