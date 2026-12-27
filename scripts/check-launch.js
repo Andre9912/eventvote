@@ -6,6 +6,9 @@ const assert = require("node:assert/strict");
 const app = fs.readFileSync("js/real-app.js", "utf8");
 const css = fs.readFileSync("css/real.css", "utf8");
 const workflow = fs.readFileSync(".github/workflows/web-checks.yml", "utf8");
+const pollMigration = fs.readFileSync("supabase/migrations/0003_notifications_poll_results.sql", "utf8");
+const realtimeMigration = fs.readFileSync("supabase/migrations/0005_enable_app_realtime.sql", "utf8");
+const statusMigration = fs.readFileSync("supabase/migrations/0006_add_set_event_status_rpc.sql", "utf8");
 
 function section(source, start, end) {
   const from = source.indexOf(start);
@@ -64,5 +67,28 @@ assert.match(app, /d\.get\("confirm_password"\)/);
 
 // The PR's own branch must run the same checks on pushes.
 assert.match(workflow, /fix\/dashboard-event-visibility-redesign/);
+
+// Backend contract: every RPC called by the web client must have a checked-in migration.
+assert.match(app, /rpc\\(["']get_poll_results["']/);
+assert.match(app, /rpc\\(["']close_event_poll["']/);
+assert.match(app, /rpc\\(["']set_event_status["']/);
+assert.match(pollMigration, /create or replace function public\\.get_poll_results\\(p_poll_id uuid\\)/i);
+assert.match(pollMigration, /create or replace function public\\.close_event_poll\\(p_poll_id uuid\\)/i);
+assert.match(pollMigration, /auth\\.uid\\(\\)/i);
+assert.match(pollMigration, /public\\.is_event_member\\(v_poll\\.event_id\\)/i);
+assert.match(pollMigration, /public\\.is_event_organizer\\(v_poll\\.event_id\\)/i);
+assert.match(pollMigration, /revoke all on function public\\.get_poll_results\\(uuid\\) from public/i);
+assert.match(pollMigration, /revoke all on function public\\.close_event_poll\\(uuid\\) from public/i);
+
+// The client subscribes to these tables, so the migration must publish them.
+for (const table of ["events", "event_members", "event_plans", "polls", "poll_options", "poll_votes", "notifications"]) {
+  assert.match(realtimeMigration, new RegExp("'" + table + "'"));
+  assert.match(app, new RegExp('table:\\s*"' + table + '"'));
+}
+
+// Status changes must be organizer-authorized in SQL, not merely hidden in the UI.
+assert.match(statusMigration, /security invoker/i);
+assert.match(statusMigration, /public\\.is_event_organizer\\(p_event_id\\)/i);
+assert.match(statusMigration, /auth\\.uid\\(\\)/i);
 
 console.log("EventVote regression checks passed.");
