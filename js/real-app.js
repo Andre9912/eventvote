@@ -11,7 +11,7 @@ const icon = (name) => {
  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||paths.calendar)+'</svg>';
 };
 const root=$("#root");
-let client=null, session=null, profile=null, syncChannel=null, appUserId=null, pendingSignupEmail=null, recoveryMode=location.hash.includes("type=recovery")||location.hash.includes("reset-password"), events=[], current=null, tab="overview", chatChannel=null, busy=false, eventFilter="active", longPressTimer=null, suppressCardClick=false;
+let client=null, session=null, profile=null, syncChannel=null, appUserId=null, appStartPromise=null, pendingSignupEmail=null, recoveryMode=location.hash.includes("type=recovery")||location.hash.includes("reset-password"), events=[], current=null, tab="overview", chatChannel=null, busy=false, eventFilter="active", longPressTimer=null, suppressCardClick=false;
 const toast = msg => {let n=document.createElement("div");n.className="toast";n.textContent=msg;document.body.append(n);setTimeout(()=>n.remove(),3300)};
 const setBusy = v => {busy=v;document.querySelectorAll("button[type=submit]").forEach(b=>b.disabled=v)};
 const initialsAvatar = name => '<span class="avatar">'+esc(initials(name))+'</span>';
@@ -85,9 +85,11 @@ function subscribeAppSync(){
  if(syncChannel)client.removeChannel(syncChannel);
  syncChannel=client.channel("eventvote-app-sync-"+session.user.id)
   .on("postgres_changes",{event:"*",schema:"public",table:"events"},scheduleAppRefresh)
-  .on("postgres_changes",{event:"*",schema:"public",table:"event_members",filter:"user_id=eq."+session.user.id},scheduleAppRefresh)
+  .on("postgres_changes",{event:"*",schema:"public",table:"event_members"},scheduleAppRefresh)
   .on("postgres_changes",{event:"*",schema:"public",table:"event_plans"},scheduleAppRefresh)
   .on("postgres_changes",{event:"*",schema:"public",table:"polls"},scheduleAppRefresh)
+  .on("postgres_changes",{event:"*",schema:"public",table:"poll_options"},scheduleAppRefresh)
+  .on("postgres_changes",{event:"*",schema:"public",table:"poll_votes"},scheduleAppRefresh)
   .on("postgres_changes",{event:"*",schema:"public",table:"notifications",filter:"user_id=eq."+session.user.id},scheduleAppRefresh)
   .subscribe();
 }
@@ -267,7 +269,7 @@ async function boot(){
   if(recoveryMode){authView("new-password",session?.user?.email||"");return}if(!session){authView();return}await startApp();
  }catch(e){root.innerHTML='<div class="loading"><div><h2>Не удалось открыть EventVote</h2><p>'+esc(errorText(e))+'</p><button class="btn btn-primary" onclick="location.reload()">Повторить</button></div></div>'}
 }
-async function startApp(){try{if(!session)return;if(appUserId===session.user.id&&document.querySelector("#root .app"))return;loading();await Promise.all([loadProfile(),loadEvents()]);appUserId=session.user.id;subscribeAppSync();await routeInviteOrHome()}catch(e){toast(errorText(e));authView()}}
+function startApp(){if(appStartPromise)return appStartPromise;appStartPromise=(async()=>{try{if(!session)return;if(appUserId===session.user.id&&document.querySelector("#root .app"))return;loading();await Promise.all([loadProfile(),loadEvents()]);appUserId=session.user.id;subscribeAppSync();await routeInviteOrHome()}catch(e){toast(errorText(e));authView()}})().finally(()=>{appStartPromise=null});return appStartPromise}
 root.addEventListener("pointerdown",ev=>{const card=ev.target.closest("[data-event-card]");if(!card||ev.target.closest("[data-manage-event]"))return;clearTimeout(longPressTimer);longPressTimer=setTimeout(()=>{suppressCardClick=true;manageEvent(card.dataset.eventCard)},550)});
 root.addEventListener("pointerup",()=>clearTimeout(longPressTimer));
 root.addEventListener("pointerleave",()=>clearTimeout(longPressTimer));
