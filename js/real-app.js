@@ -17,16 +17,24 @@ const setBusy = v => {busy=v;document.querySelectorAll("button[type=submit]").fo
 const initialsAvatar = name => '<span class="avatar">'+esc(initials(name))+'</span>';
 function loading(){root.innerHTML='<div class="loading"><div><div class="spinner"></div>Загружаем EventVote</div></div>'}
 function brand(){return '<div class="brand"><img src="assets/logo.png" alt="Логотип"></div>'}
-function authView(mode="signup",email=""){
+function authView(mode="login",email=""){
  const signup=mode==="signup";
  const verify=mode==="verify";
+ const reset=mode==="reset";
+ const newPassword=mode==="new-password";
  if(verify){
-  root.innerHTML='<div class="auth-wrap"><section class="auth-art"><div><h1>Почти готово. Осталось подтвердить почту.</h1><p>На почту отправлен шестизначный код. Введи его ниже, чтобы подтвердить адрес.</p></div><small>EventVote · Совместное планирование</small></section><section class="auth-panel"><div class="auth-form-brand"></div><form class="auth-box" id="auth-form" data-mode="verify"><div class="eyebrow">ПОДТВЕРЖДЕНИЕ ПОЧТЫ</div><h2>Введи код</h2><p>Шестизначный код отправлен на <b>'+esc(email)+'</b>. Проверь также папку «Спам».</p><input type="hidden" name="email" value="'+esc(email)+'"><div class="field"><label>Код из письма</label><input name="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" minlength="6" required placeholder="000000" class="otp-input"></div><button class="btn btn-primary" type="submit" style="width:100%">Подтвердить почту</button><div class="auth-switch"><button class="text-btn" type="button" data-resend="signup">Отправить код повторно</button></div><div class="auth-switch"><button class="text-btn" type="button" data-auth="signup">Изменить адрес</button></div></form></section></div>';
+  root.innerHTML='<div class="auth-wrap"><section class="auth-art"><div><h1>Почти готово. Осталось подтвердить почту.</h1><p>Мы отправили письмо с кодом или ссылкой для подтверждения. Код можно ввести ниже, а по ссылке достаточно перейти из письма.</p></div><small>EventVote · Совместное планирование</small></section><section class="auth-panel"><div class="auth-form-brand"><img src="assets/logo.png" alt="Логотип EventVote"></div><form class="auth-box" id="auth-form" data-mode="verify"><div class="eyebrow">ПОДТВЕРЖДЕНИЕ ПОЧТЫ</div><h2>Проверь почту</h2><p>Код подтверждения отправлен на <b>'+esc(email)+'</b>. Проверь также папку «Спам».</p><input type="hidden" name="email" value="'+esc(email)+'"><div class="field"><label>Код из письма</label><input name="token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" minlength="6" required placeholder="000000" class="otp-input"></div><button class="btn btn-primary" type="submit" style="width:100%">Подтвердить почту</button><div class="auth-switch"><button class="text-btn" type="button" data-resend="signup">Отправить письмо повторно</button></div><div class="auth-switch"><button class="text-btn" type="button" data-auth="signup">Изменить адрес</button></div><div class="auth-switch"><button class="text-btn" type="button" data-auth="login">Вернуться ко входу</button></div></form></section></div>';
   return;
  }
- root.innerHTML='<div class="auth-wrap"><section class="auth-art"><div><h1>Планы становятся проще, когда решаете вместе.</h1><p>Обсуждайте детали, выбирайте варианты и собирайте общий план в одном месте.</p></div><small>EventVote · Совместное планирование</small></section><section class="auth-panel"><div class="auth-form-brand"><img src="assets/logo.png" alt="Логотип EventVote"><div><h1>Добро пожаловать в EventVote</h1><p>Планируйте встречи вместе</p></div></div><form class="auth-box" id="auth-form"><div class="eyebrow">ВАШЕ ПРОСТРАНСТВО ДЛЯ ПЛАНОВ</div><h2>'+(signup?"Создать аккаунт":"С возвращением")+'</h2><p>'+(signup?"Зарегистрируйтесь, чтобы создавать события и приглашать участников.":"Войдите, чтобы продолжить планирование.")+'</p>'+(signup?'<div class="field"><label>Как к вам обращаться</label><input name="name" autocomplete="name" maxlength="60" required placeholder="Ваше имя"></div>':'')+'<div class="field"><label>Электронная почта</label><input name="email" type="email" autocomplete="email" required value="'+esc(email||localStorage.getItem("eventvote:last-email")||"") +'" placeholder="name@example.com"></div><div class="field"><label>Пароль</label><div class="password-control"><input id="auth-password" name="password" type="password" minlength="8" autocomplete="'+(signup?"new-password":"current-password")+'" required placeholder="Не менее 8 символов"><button type="button" class="password-toggle" data-toggle-password aria-label="Показать пароль" aria-pressed="false">'+eyeIcon(false)+'</button></div></div><button class="btn btn-primary" type="submit" style="width:100%;margin-top:8px">'+(signup?"Зарегистрироваться":"Войти")+'</button><div class="auth-switch">'+(signup?"Уже есть аккаунт?":"Впервые в EventVote?")+' <button class="text-btn" type="button" data-auth="'+(signup?"login":"signup")+'">'+(signup?"Войти":"Создать аккаунт")+'</button></div><p class="tiny" style="text-align:center;margin-top:18px">Продолжая, ты принимаешь <a href="legal/terms.html" target="_blank" rel="noopener">Условия использования</a> и <a href="legal/privacy.html" target="_blank" rel="noopener">Политику конфиденциальности</a>.</p></form></section></div>';
- $("#auth-form").dataset.mode=signup?"signup":"login";
- if(!signup){const f=$("#auth-form");if(f&&mode==="login")f.insertAdjacentHTML("beforeend",'<div class="auth-switch"><button class="text-btn" type="button" data-auth="reset">Забыли пароль?</button></div>');}
+ if(reset){
+  root.innerHTML='<div class="auth-wrap"><section class="auth-art"><div><h1>Вернём доступ к аккаунту.</h1><p>Укажи адрес регистрации. Мы отправим безопасную ссылку для смены пароля.</p></div><small>EventVote · Совместное планирование</small></section><section class="auth-panel"><div class="auth-form-brand"><img src="assets/logo.png" alt="Логотип EventVote"></div><form class="auth-box" id="auth-form" data-mode="reset"><div class="eyebrow">ВОССТАНОВЛЕНИЕ ДОСТУПА</div><h2>Забыли пароль?</h2><p>Письмо для восстановления придёт на адрес, указанный при регистрации.</p><div class="field"><label>Электронная почта</label><input name="email" type="email" autocomplete="email" required value="'+esc(email||localStorage.getItem("eventvote:last-email")||"")+'" placeholder="name@example.com"></div><button class="btn btn-primary" type="submit" style="width:100%">Отправить ссылку</button><div class="auth-switch"><button class="text-btn" type="button" data-auth="login">Назад ко входу</button></div></form></section></div>';
+  return;
+ }
+ if(newPassword){
+  root.innerHTML='<div class="auth-wrap"><section class="auth-art"><div><h1>Новый пароль. Новый вход.</h1><p>Придумай пароль, который не используешь на других сайтах.</p></div><small>EventVote · Совместное планирование</small></section><section class="auth-panel"><div class="auth-form-brand"><img src="assets/logo.png" alt="Логотип EventVote"></div><form class="auth-box" id="auth-form" data-mode="new-password"><div class="eyebrow">ЗАЩИТА АККАУНТА</div><h2>Создай новый пароль</h2><p>Используй не менее 12 символов.</p><div class="field"><label>Новый пароль</label><input name="password" type="password" minlength="12" autocomplete="new-password" required placeholder="Не менее 12 символов"></div><div class="field"><label>Повтори пароль</label><input name="password_confirm" type="password" minlength="12" autocomplete="new-password" required placeholder="Повтори новый пароль"></div><button class="btn btn-primary" type="submit" style="width:100%">Сохранить новый пароль</button></form></section></div>';
+  return;
+ }
+ root.innerHTML='<div class="auth-wrap"><section class="auth-art"><div><h1>Планы становятся проще, когда решаете вместе.</h1><p>Обсуждайте детали, выбирайте варианты и собирайте общий план в одном месте.</p></div><small>EventVote · Совместное планирование</small></section><section class="auth-panel"><div class="auth-form-brand"><img src="assets/logo.png" alt="Логотип EventVote"><div><h1>Добро пожаловать в EventVote</h1><p>Планируйте встречи вместе</p></div></div><form class="auth-box" id="auth-form" data-mode="'+(signup?"signup":"login")+'"><div class="eyebrow">ВАШЕ ПРОСТРАНСТВО ДЛЯ ПЛАНОВ</div><h2>'+(signup?"Создать аккаунт":"С возвращением")+'</h2><p>'+(signup?"Зарегистрируйтесь один раз, чтобы создавать события и приглашать участников.":"Войдите в свой аккаунт. Регистрация повторно не нужна.")+'</p>'+(signup?'<div class="field"><label>Как к вам обращаться</label><input name="name" autocomplete="name" maxlength="60" required placeholder="Ваше имя"></div>':'')+'<div class="field"><label>Электронная почта</label><input name="email" type="email" autocomplete="email" required value="'+esc(email||localStorage.getItem("eventvote:last-email")||"")+'" placeholder="name@example.com"></div><div class="field"><label>Пароль</label><div class="password-control"><input id="auth-password" name="password" type="password" minlength="'+(signup?12:8)+'" autocomplete="'+(signup?"new-password":"current-password")+'" required placeholder="'+(signup?"Не менее 12 символов":"Твой пароль")+'"><button type="button" class="password-toggle" data-toggle-password aria-label="Показать пароль" aria-pressed="false">'+eyeIcon(false)+'</button></div>'+(signup?'<small class="muted">От 12 символов. Не используй пароль от других сервисов.</small>':'')+'</div><button class="btn btn-primary" type="submit" style="width:100%;margin-top:8px">'+(signup?"Зарегистрироваться":"Войти")+'</button><div class="auth-switch">'+(signup?"Уже есть аккаунт?":"Впервые в EventVote?")+' <button class="text-btn" type="button" data-auth="'+(signup?"login":"signup")+'">'+(signup?"Войти":"Создать аккаунт")+'</button></div>'+(signup?'<p class="tiny" style="text-align:center;margin-top:18px">Продолжая, ты принимаешь <a href="legal/terms.html" target="_blank" rel="noopener">Условия использования</a> и <a href="legal/privacy.html" target="_blank" rel="noopener">Политику конфиденциальности</a>.</p>':'<div class="auth-switch"><button class="text-btn" type="button" data-auth="reset">Забыли пароль?</button></div>')+'</form></section></div>';
 }
 function eyeIcon(show){return show?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a15 15 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4-.8"/></svg>'}
 function shell(content,active="home"){
@@ -262,14 +270,33 @@ async function boot(){
  try{
   document.documentElement.dataset.theme="light";try{localStorage.removeItem("eventvote:theme")}catch{}
   const netbar=$("#netbar");const updateNetwork=()=>{if(netbar){netbar.hidden=navigator.onLine;netbar.textContent=navigator.onLine?"":"Нет соединения. Данные не синхронизируются, изменения могут не сохраниться."}};window.addEventListener("online",updateNetwork);window.addEventListener("offline",updateNetwork);updateNetwork();
-  if(location.hash==="#reset-password"||location.hash.startsWith("#access_token=")||location.hash.includes("type=recovery")){authView("new-password");return}
-  if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{});}await window.EV_SUPABASE_READY;client=window.EV_SUPABASE;if(!client)throw new Error("Не удалось подключиться к базе данных.");
+  if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
+  await window.EV_SUPABASE_READY;client=window.EV_SUPABASE;if(!client)throw new Error("Не удалось подключиться к базе данных.");
   const {data,error}=await client.auth.getSession();if(error)throw error;session=data.session;
-  client.auth.onAuthStateChange((event,s)=>{session=s;if(event==="PASSWORD_RECOVERY"){authView("new-password",s?.user?.email||"");return}if(event==="SIGNED_OUT"){appUserId=null;if(syncChannel){client.removeChannel(syncChannel);syncChannel=null}authView();return}if(event==="SIGNED_IN"&&s?.user?.id!==appUserId&&!recoveryMode){setTimeout(()=>startApp(),0)}});
-  if(recoveryMode){authView("new-password",session?.user?.email||"");return}if(!session){authView();return}await startApp();
- }catch(e){root.innerHTML='<div class="loading"><div><h2>Не удалось открыть EventVote</h2><p>'+esc(errorText(e))+'</p><button class="btn btn-primary" onclick="location.reload()">Повторить</button></div></div>'}
+  client.auth.onAuthStateChange((event,s)=>{
+   session=s;
+   if(event==="PASSWORD_RECOVERY"){recoveryMode=true;authView("new-password",s?.user?.email||"");return}
+   if(event==="SIGNED_OUT"){
+    appUserId=null;current=null;events=[];
+    if(syncChannel){client.removeChannel(syncChannel);syncChannel=null}
+    if(chatChannel){client.removeChannel(chatChannel);chatChannel=null}
+    authView("login");return
+   }
+   if(event==="SIGNED_IN"&&s?.user?.id!==appUserId&&!recoveryMode){setTimeout(()=>startApp(),0)}
+  });
+  if(recoveryMode){authView("new-password",session?.user?.email||"");return}
+  if(!session){authView("login");return}
+  await startApp();
+ }catch(e){
+  console.error("EventVote boot failed",e);
+  appErrorView(e);
+ }
 }
-function startApp(){if(appStartPromise)return appStartPromise;appStartPromise=(async()=>{try{if(!session)return;if(appUserId===session.user.id&&document.querySelector("#root .app"))return;loading();await Promise.all([loadProfile(),loadEvents()]);appUserId=session.user.id;subscribeAppSync();await routeInviteOrHome()}catch(e){toast(errorText(e));authView()}})().finally(()=>{appStartPromise=null});return appStartPromise}
+function appErrorView(error){
+ const detail=errorText(error);
+ root.innerHTML='<div class="loading"><section class="card panel" style="width:min(520px,calc(100% - 32px));padding:30px;text-align:center"><div class="eyebrow">СОЕДИНЕНИЕ С АККАУНТОМ</div><h2>Не удалось загрузить данные</h2><p class="muted">Твой аккаунт не удалён, а сохранённая сессия не сброшена. Проверь подключение и повтори загрузку.</p><p class="tiny muted">'+esc(detail)+'</p><div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px"><button class="btn btn-primary" type="button" data-action="retry">Повторить загрузку</button><button class="btn btn-outline" type="button" data-action="logout">Выйти из аккаунта</button></div></section></div>';
+}
+function startApp(){if(appStartPromise)return appStartPromise;appStartPromise=(async()=>{try{if(!session)return;if(appUserId===session.user.id&&document.querySelector("#root .app"))return;loading();await Promise.all([loadProfile(),loadEvents()]);appUserId=session.user.id;subscribeAppSync();await routeInviteOrHome()}catch(e){console.error("EventVote app startup failed",e);appErrorView(e)}})().finally(()=>{appStartPromise=null});return appStartPromise}
 root.addEventListener("pointerdown",ev=>{const card=ev.target.closest("[data-event-card]");if(!card||ev.target.closest("[data-manage-event]"))return;clearTimeout(longPressTimer);longPressTimer=setTimeout(()=>{suppressCardClick=true;manageEvent(card.dataset.eventCard)},550)});
 root.addEventListener("pointerup",()=>clearTimeout(longPressTimer));
 root.addEventListener("pointerleave",()=>clearTimeout(longPressTimer));
@@ -290,6 +317,7 @@ root.addEventListener("click",async ev=>{
  if(b.dataset.reactionMessage){try{const messageId=b.dataset.reactionMessage,emoji=b.dataset.reactionEmoji;const {data:existing,error:readError}=await client.from("message_reactions").select("message_id").eq("message_id",messageId).eq("user_id",session.user.id).eq("reaction",emoji).maybeSingle();if(readError)throw readError;const result=existing?await client.from("message_reactions").delete().eq("message_id",messageId).eq("user_id",session.user.id).eq("reaction",emoji):await client.from("message_reactions").insert({message_id:messageId,user_id:session.user.id,reaction:emoji});if(result.error)throw result.error;await renderEvent()}catch(e){toast(errorText(e))}return}
  if(b.dataset.deleteMessage){const messageId=b.dataset.deleteMessage;const f=modal("Удалить сообщение?",'<p>Сообщение исчезнет из обсуждения. Это действие нельзя отменить.</p>',"Удалить");f.querySelector('[type="submit"]').classList.add("btn-danger");f.onsubmit=async x=>{x.preventDefault();try{const {error}=await client.from("messages").update({deleted_at:new Date().toISOString()}).eq("id",messageId).eq("sender_id",session.user.id);if(error)throw error;$("#modal-wrap")?.remove();await renderEvent()}catch(e){toast(errorText(e))}};return}
  if(b.dataset.auth){authView(b.dataset.auth,pendingSignupEmail||"");return}
+ if(b.dataset.action==="retry"){if(!client){location.reload();return}appUserId=null;current=null;await startApp();return}
  if(b.hasAttribute("data-toggle-password")){const input=$("#auth-password");if(input){const show=input.type==="password";input.type=show?"text":"password";b.innerHTML=eyeIcon(show);b.setAttribute("aria-label",show?"Скрыть пароль":"Показать пароль");b.setAttribute("aria-pressed",String(show))}return}
  if(b.dataset.resend==="signup"){const email=pendingSignupEmail||$("#auth-form [name=email]")?.value;if(email){try{const {error}=await client.auth.resend({type:"signup",email});if(error)throw error;toast("Новый код отправлен.")}catch(e){toast(errorText(e))}}return}
  if(b.dataset.page){if(b.dataset.page==="home")dashboard();else if(b.dataset.page==="events"){eventFilter="active";eventsPage()}else if(b.dataset.page==="profile")profilePage();else if(b.dataset.page==="notifications")notificationsPage();else invitesPage();return}
@@ -320,7 +348,78 @@ root.addEventListener("click",async ev=>{
  if(b.dataset.vote){try{await vote(b.dataset.vote,b.dataset.option)}catch(e){toast(errorText(e))}}
 });
 root.addEventListener("submit",async ev=>{
- if(ev.target.id==="auth-form"){ev.preventDefault();const f=ev.target,d=new FormData(f),mode=f.dataset.mode||"login",email=String(d.get("email")||"").trim();try{if(email)localStorage.setItem("eventvote:last-email",email)}catch{}try{setBusy(true);let r;if(mode==="signup"){r=await client.auth.signUp({email,password:d.get("password"),options:{data:{display_name:String(d.get("name")).trim()}}});if(r.error)throw r.error;if(!r.data.session){if(r.data.user&&!r.data.user.identities?.length)throw new Error("Этот адрес уже зарегистрирован. Войди в аккаунт или используй восстановление доступа.");pendingSignupEmail=email;authView("verify",email);toast("На почту отправлен код подтверждения.");return}}else if(mode==="verify"){r=await client.auth.verifyOtp({email,token:String(d.get("token")||"").trim(),type:"signup"});if(r.error)throw r.error;session=r.data.session;pendingSignupEmail=null;toast("Почта подтверждена.");await startApp();return}else if(mode==="reset"){const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+"#reset-password"});if(error)throw error;toast("Если аккаунт существует, письмо для восстановления отправлено.");authView("login",email);return}else if(mode==="new-password"){const {error}=await client.auth.updateUser({password:String(d.get("password")||"")});if(error)throw error;toast("Пароль изменён.");await client.auth.signOut();session=null;authView("login",email);return}else{r=await client.auth.signInWithPassword({email,password:d.get("password")});if(r.error)throw r.error}session=r.data.session;await startApp()}catch(e){toast(errorText(e))}finally{setBusy(false)}}
+ if(ev.target.id==="auth-form"){
+  ev.preventDefault();
+  const f=ev.target,d=new FormData(f),mode=f.dataset.mode||"login",email=String(d.get("email")||"").trim();
+  try{if(email)localStorage.setItem("eventvote:last-email",email)}catch{}
+  try{
+   setBusy(true);
+   let r;
+   if(mode==="signup"){
+    const password=String(d.get("password")||"");
+    if(password.length<12)throw new Error("Для нового аккаунта нужен пароль не короче 12 символов.");
+    r=await client.auth.signUp({email,password,options:{data:{display_name:String(d.get("name")||"").trim()}}});
+    if(r.error)throw r.error;
+    if(r.data.session){
+     await client.auth.signOut();
+     session=null;
+     authView("login",email);
+     toast("Регистрация остановлена: на сервере нужно включить обязательное подтверждение почты (Confirm Email).");
+     return;
+    }
+    if(r.data.user&&!r.data.user.identities?.length)throw new Error("Этот адрес уже зарегистрирован. Войди в аккаунт или восстанови пароль.");
+    pendingSignupEmail=email;
+    authView("verify",email);
+    toast("Письмо для подтверждения отправлено.");
+    return;
+   }
+   if(mode==="verify"){
+    const token=String(d.get("token")||"").trim();
+    r=await client.auth.verifyOtp({email,token,type:"signup"});
+    if(r.error)throw r.error;
+    session=r.data.session;pendingSignupEmail=null;recoveryMode=false;
+    if(!session)throw new Error("Почта подтверждена, но сессию не удалось создать. Войди с почтой и паролем.");
+    toast("Почта подтверждена. Аккаунт готов.");
+    await startApp();
+    return;
+   }
+   if(mode==="reset"){
+    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+"#reset-password"});
+    if(error)throw error;
+    toast("Если аккаунт существует, письмо для восстановления отправлено.");
+    authView("login",email);
+    return;
+   }
+   if(mode==="new-password"){
+    const password=String(d.get("password")||""),confirm=String(d.get("password_confirm")||"");
+    if(password.length<12)throw new Error("Новый пароль должен содержать не менее 12 символов.");
+    if(password!==confirm)throw new Error("Пароли не совпадают.");
+    const {error}=await client.auth.updateUser({password});
+    if(error)throw error;
+    await client.auth.signOut();
+    session=null;recoveryMode=false;
+    history.replaceState(null,"",location.pathname);
+    authView("login",email);
+    toast("Пароль изменён. Теперь войди с новым паролем.");
+    return;
+   }
+   r=await client.auth.signInWithPassword({email,password:String(d.get("password")||"")});
+   if(r.error)throw r.error;
+   session=r.data.session;
+   if(!session)throw new Error("Не удалось создать сессию. Попробуй войти ещё раз.");
+   if(!session.user.email_confirmed_at){
+    pendingSignupEmail=email;
+    authView("verify",email);
+    toast("Сначала подтверди адрес почты.");
+    return;
+   }
+   await startApp();
+  }catch(e){
+   if(mode==="login"&&/email not confirmed/i.test(String(e?.message||""))){
+    pendingSignupEmail=email;authView("verify",email);toast("Сначала подтверди адрес почты.");
+   }else toast(errorText(e));
+  }finally{setBusy(false)}
+ }
  if(ev.target.id==="chat-form"){ev.preventDefault();const f=ev.target,d=new FormData(f),content=String(d.get("content")||"").trim();if(!content)return;const {error}=await client.from("messages").insert({event_id:current.id,sender_id:session.user.id,content});if(error){toast(errorText(error));return}f.reset();const {data}=await client.from("messages").select("id,content,sender_id,created_at,deleted_at,profiles!messages_sender_id_fkey(display_name),message_reactions(reaction,user_id)").eq("event_id",current.id).order("created_at",{ascending:false}).limit(1).single();const log=$("#chat-log");if(log&&data){log.insertAdjacentHTML("beforeend",messageHtml(data));log.scrollTop=log.scrollHeight}}
 });
 
