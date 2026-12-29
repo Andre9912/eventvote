@@ -1,6 +1,4 @@
-/* EventVote Supabase client bootstrap.
-   Public URL and publishable key are safe for browser use; RLS protects database rows.
-   Loaded before app.js. The UI remains on local demo storage until store migration is implemented. */
+/* EventVote Supabase browser client. The publishable key is public; database access is controlled by RLS. */
 'use strict';
 window.EV_SUPABASE_CONFIG = {
   url: 'https://nexbdfecmsdsdxzctqbn.supabase.co',
