@@ -1,0 +1,11 @@
+{
+  "name": "eventvote-web",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0"
+  }
+}
