@@ -1,4 +1,4 @@
-const CACHE = "eventvote-shell-v2";
+const CACHE = "eventvote-shell-v3";
 const SHELL = ["./", "./index.html", "./css/real.css", "./js/real-app.js", "./js/supabase-client.js", "./manifest.json", "./assets/logo.png"];
 
 self.addEventListener("install", event => {
